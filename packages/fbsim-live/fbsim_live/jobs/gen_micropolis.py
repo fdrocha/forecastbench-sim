@@ -161,6 +161,12 @@ def build_world(ctx: JobContext, params: dict, workers: int, quality: dict) -> t
         if str(s) in text:
             raise GenMicropolisError(f"the world report contains a seed ({s})")
 
+    ok = [i for i in range(len(run.seeds)) if i not in run.failed]
+    if not ok:
+        return {}, {"status": "rejected", "failure": f"all {n} continuations failed, e.g. "
+                    f"{next(iter(run.failed.values()))}", "n_questions": 0, "n_continuations": 0, "n_failed": n,
+                    "game_level": run.game_level}
+    used = ok if run.failed else None  # the continuations behind every outcome list; None: all of them
     questions, resolutions = [], []
     for h in horizons:
         T = S + h
@@ -177,18 +183,19 @@ def build_world(ctx: JobContext, params: dict, workers: int, quality: dict) -> t
                 "world_id": wid, "arm_id": arm_id, "snapshot_turn": S, "horizon": h, "resolution_turn": T,
                 "question": question_text(t, T), "resolution_criteria": resolution_criteria(t, S, T),
                 "condition": None, "numeric": None if binary else numeric_block(t["metric"])})
-            outcomes = ([int(a[t["qid"]]) for a in run.answers[h]] if binary else list(run.values[h][t["metric"]]))
-            if any(v is None for v in outcomes):
-                raise GenMicropolisError(f"{t['template_id']} h={h}: a continuation has no outcome")
+            outcomes = ([int(run.answers[h][i][t["qid"]]) for i in ok] if binary
+                        else [run.values[h][t["metric"]][i] for i in ok])
             resolutions.append({
                 "id": qid, "source": SOURCE, "resolution_turn": T, "arm_id": arm_id, "n": len(outcomes),
-                "continuations": None, "outcomes": outcomes,
+                "continuations": used, "outcomes": outcomes,
                 "q": sum(outcomes) / len(outcomes) if binary else None,
                 "summary": None if binary else summary(outcomes)})
 
-    n_failed = n - len(run.seeds)
-    arm = {"arm_id": arm_id, "world_id": wid, "snapshot_turn": S, "intervention": None, "n": len(run.seeds),
-           "seeds": {"derivation": SEED_DERIVATION, "first": 0, "count": n}, "n_failed": n_failed, "notes": []}
+    n_failed = len(run.failed)
+    arm = {"arm_id": arm_id, "world_id": wid, "snapshot_turn": S, "intervention": None, "n": len(ok),
+           "seeds": {"derivation": SEED_DERIVATION, "first": 0, "count": n}, "n_failed": n_failed,
+           "failed": [{"index": i, "seed": run.seeds[i], "reason": r} for i, r in sorted(run.failed.items())],
+           "notes": []}
     files = {
         "arms.jsonl": _jsonl([arm]),
         "world_report.json": dumps({"world_id": wid, "source": SOURCE, "snapshot_turn": S, "variant": report["variant"],
@@ -199,14 +206,15 @@ def build_world(ctx: JobContext, params: dict, workers: int, quality: dict) -> t
         "aux/trunk_events.jsonl.gz": gzip.compress(_jsonl(run.trunk_events), mtime=0),
         "aux/continuation_series.jsonl.gz": gzip.compress(_jsonl(
             [{"index": i, "seed": s, "first_turn": S + 1, **series}
-             for i, (s, series) in enumerate(zip(run.seeds, run.series, strict=True))]), mtime=0),
+             for i, (s, series) in enumerate(zip(run.seeds, run.series, strict=True)) if series is not None]),
+            mtime=0),
     }
     status, failure = "done", None
     max_failed = quality.get("max_failed_continuations_share")
     if max_failed is not None and n_failed / n > max_failed:
         status, failure = "rejected", f"{n_failed} of {n} continuations failed (max share {max_failed})"
     return files, {"status": status, "failure": failure, "n_questions": len(questions),
-                   "n_continuations": len(run.seeds), "game_level": run.game_level}
+                   "n_continuations": len(ok), "n_failed": n_failed, "game_level": run.game_level}
 
 
 def gen_world(ctx: JobContext, params: dict, d: str, config_sha256: str, workers: int, quality: dict) -> dict:

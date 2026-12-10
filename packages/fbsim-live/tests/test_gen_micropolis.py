@@ -1,5 +1,7 @@
 """gen-micropolis helpers that need no engine."""
 
+import json
+
 import pytest
 
 pytest.importorskip("micropolis_world")
@@ -39,3 +41,46 @@ def test_question_text_fills_the_turn():
     assert gm.question_text(t, 1344) == "What will the population be at turn 1344?"
     b = next(t for t in gm.candidate_templates("all", True) if t["type"] == "binary")
     assert "{" not in gm.question_text(b, 1344)
+
+
+def _fake_run(seeds, failed):
+    from micropolis_world import module_globals as g
+    from micropolis_world.binary_questions import QUESTION_IDS
+    from micropolis_world.live import WorldRun
+
+    run = WorldRun(trunk_log=[{"tick": 0}], trunk_events=[], game_level=0, seeds=list(seeds))
+    for h in (10, 20):
+        run.answers[h] = [None if i in failed else {q: i % 2 == 0 for q in QUESTION_IDS} for i in range(len(seeds))]
+        run.values[h] = {m: [None if i in failed else i for i in range(len(seeds))] for m in g.METRICS}
+    run.series = [None if i in failed else {} for i in range(len(seeds))]
+    run.failed = {i: "ValueError: boom" for i in failed}
+    return run
+
+
+@pytest.mark.parametrize(("failed", "status"), [(set(), "done"), ({1}, "done"), ({1, 2}, "rejected"),
+                                                ({0, 1, 2, 3}, "rejected")])
+def test_failed_continuations_are_counted_one_by_one(monkeypatch, failed, status):
+    import micropolis_world.live
+    import micropolis_world.report
+    from fbsim_live.context import JobContext
+
+    monkeypatch.setattr(micropolis_world.live, "run_world", lambda *a, **k: _fake_run(a[6], failed))
+    monkeypatch.setattr(micropolis_world.report, "render_world_report", lambda *a, **k: "report")
+    ctx = JobContext.__new__(JobContext)
+    object.__setattr__(ctx, "key", b"k" * 32)
+    params = {"world_id": "w_x", "snapshot_turn": 100,
+              "key": {"city": "kobe", "disasters": True, "game_level": 0, "trunk_seed": 5},
+              "settings": {"horizons": [10, 20], "n_continuations": 4, "templates": ["micropolis.A1",
+                           "micropolis.cityPop"], "interventions": [], "report": {}}}
+    files, fields = gm.build_world(ctx, params, 1, {"max_failed_continuations_share": 0.3})
+    assert fields["status"] == status and fields["n_failed"] == len(failed)
+    if len(failed) == 4:
+        assert files == {}
+        return
+    ok = [i for i in range(4) if i not in failed]
+    res = [json.loads(line) for line in files["resolutions.jsonl"].decode().splitlines()]
+    pop = next(r for r in res if r["summary"])
+    assert pop["n"] == len(ok) and pop["outcomes"] == ok
+    assert pop["continuations"] == (ok if failed else None)
+    arm = json.loads(files["arms.jsonl"])
+    assert arm["n"] == len(ok) and [f["index"] for f in arm["failed"]] == sorted(failed)

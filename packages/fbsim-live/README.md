@@ -86,7 +86,10 @@ needs a Dockerfile in `docker/` and an entry in `admin.IMAGES`.
   It writes `arms.jsonl`, `world_report.json`, `questions.jsonl` (every binary template and numeric metric at every
   horizon), `resolutions.jsonl` (each question's outcome in every continuation, with `q` or a quantile summary),
   `aux/` (the trunk log and events, and each continuation's per-turn series of the numeric metrics, gzipped), and
-  last `manifest.json`. A world already `done` or `rejected` is skipped; a failed or unfinished one is redone. On
+  last `manifest.json`. A continuation with no outcome counts as failed and is left out of every outcome list
+  (`arms.jsonl` lists it); the world is `rejected` when the failed share exceeds the round's
+  `quality_filter.micropolis.max_failed_continuations_share`, or when all fail. An engine crash fails the world.
+  A world already `done` or `rejected` is skipped; a failed or unfinished one is redone. On
   Cloud Run it runs one task per world; `--workers` sets the engine processes per world (default: all CPUs). It
   needs the `micropolis` extra (`uv run --extra micropolis fbs ...`) and the engine installed (see
   `worlds/micropolis/README.md`).

@@ -21,7 +21,7 @@ from .ground_truth import PRODUCER, StreamError, _strip
 
 @dataclass
 class WorldRun:
-    """A trunk and its continuations, in seed-list order."""
+    """A trunk and its continuations, in seed-list order; a failed continuation holds None everywhere."""
 
     trunk_log: list[dict]
     trunk_events: list[dict]
@@ -29,7 +29,8 @@ class WorldRun:
     seeds: list[int] = field(default_factory=list)
     answers: dict[int, list[dict[str, bool]]] = field(default_factory=dict)  # horizon -> per continuation
     values: dict[int, dict[str, list]] = field(default_factory=dict)  # horizon -> metric -> per continuation
-    series: list[dict[str, list]] = field(default_factory=list)  # per continuation: metric -> turns S+1..S+H
+    series: list[dict[str, list] | None] = field(default_factory=list)  # per continuation: metric -> turns S+1..S+H
+    failed: dict[int, str] = field(default_factory=dict)  # continuation index -> why it has no outcome
 
 
 def producer_command(city: str, trunk_seed: int, disasters: bool, game_level: int, snapshot_turn: int,
@@ -88,17 +89,19 @@ def consume(lines: Iterable[bytes | str], city: str, disasters: bool, game_level
             i, seed = rec["index"], rec["seed"]
             if i != len(run.seeds) or seed != seeds[i]:
                 raise StreamError(f"continuation {i} has seed {seed}, expected #{len(run.seeds)} = {seeds[len(run.seeds)]}")
-            what = f"{city} continuation {i}"
-            _check_turns(rows, S + 1, S + header["horizon"], what)
-            full = RunIndex(trunk.log_data + rows, trunk.msgs + messages_from_events(events, what))
+            try:
+                answers, values, series = _tally(trunk, rows, events, city, S, header["horizon"], horizons,
+                                                 series_metrics, f"{city} continuation {i}")
+            except (StreamError, ValueError, KeyError, IndexError, TypeError) as e:
+                run.failed[i] = f"{type(e).__name__}: {e}"
+                answers = dict.fromkeys(horizons)
+                values = {h: dict.fromkeys(g.METRICS) for h in horizons}
+                series = None
             for h in horizons:
-                answers = resolve_all(full, S, S + h)
-                check_structural_constraints(city, answers)
-                run.answers[h].append(answers)
-                state = full.state_at(S + h)
+                run.answers[h].append(answers[h])
                 for m in g.METRICS:
-                    run.values[h][m].append(state[m])
-            run.series.append({m: [r[m] for r in rows[:H]] for m in series_metrics})
+                    run.values[h][m].append(values[h][m])
+            run.series.append(series)
             run.seeds.append(seed)
         else:
             raise StreamError(f"unknown line kind {kind!r}")
@@ -107,6 +110,23 @@ def consume(lines: Iterable[bytes | str], city: str, disasters: bool, game_level
     if run.seeds != list(seeds):
         raise StreamError(f"stream ended after {len(run.seeds)} of {len(seeds)} continuations")
     return run
+
+
+def _tally(trunk: RunIndex, rows: list[dict], events: list[dict], city: str, S: int, horizon: int,
+           horizons: Sequence[int], series_metrics: Sequence[str], what: str) -> tuple[dict, dict, dict]:
+    """One continuation's answers and metric values per horizon, and its series; raises if any is missing."""
+    _check_turns(rows, S + 1, S + horizon, what)
+    full = RunIndex(trunk.log_data + rows, trunk.msgs + messages_from_events(events, what))
+    answers, values = {}, {}
+    for h in horizons:
+        answers[h] = resolve_all(full, S, S + h)
+        check_structural_constraints(city, answers[h])
+        state = full.state_at(S + h)
+        values[h] = {m: state[m] for m in g.METRICS}
+        if any(v is None for v in (*answers[h].values(), *values[h].values())):
+            raise ValueError(f"{what}: an outcome at horizon {h} is null")
+    series = {m: [r[m] for r in rows[:max(horizons)]] for m in series_metrics}
+    return answers, values, series
 
 
 def _check_turns(rows: list[dict], first: int, last: int, what: str) -> None:
@@ -166,6 +186,7 @@ def run_world(city: str, trunk_seed: int, disasters: bool, game_level: int, snap
         if s.trunk_log != merged.trunk_log:
             raise StreamError(f"{city}: shards disagree on the trunk")
         merged.seeds += s.seeds
+        merged.failed |= {k + len(merged.seeds) - len(s.seeds): v for k, v in s.failed.items()}
         merged.series += s.series
         for h in horizons:
             merged.answers[h] += s.answers[h]
