@@ -272,7 +272,8 @@ def _cpus() -> int:
 
 
 @job(JOB, help="simulate the round's Micropolis worlds into their bank folders", args=_args, image="micropolis",
-     cpu="4", memory="4Gi", timeout="3600s", max_retries=1, bank_job=True, tasks=_tasks)
+     # Sized from 3 worlds x 1,000 continuations x 4 horizons on dev: 50-82 s per world, peak 1.3 GiB.
+     cpu="4", memory="2Gi", timeout="900s", max_retries=1, bank_job=True, tasks=_tasks)
 def gen_micropolis_job(ctx: JobContext, args) -> None:
     d = args.round
     got = ctx.private.read(round_config_path(d))
