@@ -81,10 +81,15 @@ needs a Dockerfile in `docker/` and an entry in `admin.IMAGES`.
   `snapshot_turn + max(horizons)`. Rerunning is safe; it refuses to run if `round.json` changed after a
   successful run. Only Micropolis worlds are supported so far.
 
-**Open point: `game_level`.** It is part of every Micropolis world and trunk id, but `run_sim.js` cannot set the
-starting difficulty yet, so two worlds differing only in `game_level` would be the same simulation under different
-trunk ids, which the trunk checks cannot see. `gen-micropolis` must make the simulator honor `game_level` before
-any real round.
+- **gen-micropolis** simulates each Micropolis world of a round into its bank folder: the trunk up to the snapshot
+  turn, then `n_continuations` continuations from it with seeds derived from the world (base arm only so far).
+  It writes `arms.jsonl`, `world_report.json`, `questions.jsonl` (every binary template and numeric metric at every
+  horizon), `resolutions.jsonl` (each question's outcome in every continuation, with `q` or a quantile summary),
+  `aux/` (the trunk log and events, and each continuation's per-turn series of the numeric metrics, gzipped), and
+  last `manifest.json`. A world already `done` or `rejected` is skipped; a failed or unfinished one is redone. On
+  Cloud Run it runs one task per world; `--workers` sets the engine processes per world (default: all CPUs). It
+  needs the `micropolis` extra (`uv run --extra micropolis fbs ...`) and the engine installed (see
+  `worlds/micropolis/README.md`).
 
 ## Tests
 

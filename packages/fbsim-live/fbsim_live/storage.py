@@ -111,6 +111,8 @@ class GcsStorage:
 
 
 def _content_type(path: str) -> str:
+    if path.endswith(".gz"):
+        return "application/gzip"
     return "application/x-ndjson" if path.endswith(".jsonl") else "application/json"
 
 

@@ -753,6 +753,9 @@ dependencies = [
 dev = [
     { name = "pytest" },
 ]
+micropolis = [
+    { name = "micropolis-world" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -760,9 +763,10 @@ requires-dist = [
     { name = "google-cloud-run" },
     { name = "google-cloud-secret-manager" },
     { name = "google-cloud-storage" },
+    { name = "micropolis-world", marker = "extra == 'micropolis'", editable = "worlds/micropolis" },
     { name = "pytest", marker = "extra == 'dev'" },
 ]
-provides-extras = ["dev"]
+provides-extras = ["dev", "micropolis"]
 
 [[package]]
 name = "filelock"

@@ -13,7 +13,7 @@ MICROPOLIS_CITIES = frozenset({
     "scenario_hamburg", "scenario_rio_de_janeiro", "scenario_san_francisco", "scenario_tokyo", "senri",
     "southpac", "splats", "wetcity", "yokohama",
 })
-MICROPOLIS_GAME_LEVELS = (0, 1, 2)  # in the ids, but run_sim.js cannot set it yet (README, "Open point")
+MICROPOLIS_GAME_LEVELS = (0, 1, 2)  # easy, medium, hard: the engine's --game-level
 MICROPOLIS_MAX_SEED = 2**31 - 1
 
 
