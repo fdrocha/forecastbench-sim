@@ -16,7 +16,7 @@ CONFIG = {
     "defaults": {"micropolis": {"snapshot_turn": 1200, "horizons": [144], "n_continuations": 10, "templates": "all",
                                 "interventions": [], "report": {}}},
     "worlds": [{"simulator": "micropolis", "role": "primary", "city": "kobe", "disasters": True, "game_level": 1,
-                "trunk_seed": 7}],
+                "trunk_seed": 7_000_007}],
 }
 
 
@@ -198,3 +198,32 @@ def test_code_version_without_git_is_a_clean_error(monkeypatch):
     monkeypatch.delenv(context.IMAGE_COMMIT_VAR, raising=False)
     with pytest.raises(EnvError, match="cannot tell the code version"):
         context.code_version()
+
+
+def test_local_runner_keeps_going_after_a_failed_task(tmp_path, capsys):
+    calls = []
+
+    def func(ctx, a):
+        calls.append(ctx.task_index)
+        if ctx.task_index == 1:
+            raise RuntimeError("boom")
+
+    job = Job(name="fan", func=func, help="", add_args=lambda p: None, tasks=lambda ctx, a: 3)
+    with pytest.raises(EnvError, match="1 of 3 tasks failed"):
+        run_here(job, load_env_config("local"), None, tmp_path)
+    assert calls == [0, 1, 2] and "task 1/3 failed: boom" in capsys.readouterr().err
+
+
+def test_status_lists_the_round_and_failures(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("FBSIM_LIVE_LOCAL_ID_KEY", "ab" * 32)
+    private = tmp_path / "fbs-private"
+    (private / "rounds" / D).mkdir(parents=True)
+    (private / "rounds" / D / "round.json").write_text(json.dumps(CONFIG))
+    cli.main(["--env", "local", "--local-root", str(tmp_path), "list-worlds", "--round", D])
+    capsys.readouterr()
+    cli.main(["--env", "local", "--local-root", str(tmp_path), "status", "--round", D])
+    assert "1 worlds: 1 not generated" in capsys.readouterr().out
+    wid = json.loads((private / "rounds" / D / "world_ids.jsonl").read_text())
+    (private / "bank" / wid / "manifest.json").write_text(json.dumps({"status": "failed", "failure": "boom"}))
+    cli.main(["--env", "local", "--local-root", str(tmp_path), "status", "--round", D, "--problems"])
+    assert f"{wid}  micropolis primary failed: boom" in capsys.readouterr().out

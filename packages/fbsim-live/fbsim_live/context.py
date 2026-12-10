@@ -3,7 +3,10 @@
 import datetime as dt
 import json
 import os
+import resource
 import subprocess
+import sys
+import time
 from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
@@ -16,6 +19,8 @@ from fbsim_live.storage import Storage, open_bucket
 
 # Baked into images at build time; absent when running from a checkout.
 IMAGE_COMMIT_VAR, IMAGE_DIRTY_VAR, IMAGE_VAR = "FBS_COMMIT", "FBS_DIRTY", "FBS_IMAGE"
+# Starts every failure line a job logs; the failure alert (`fbs setup-alerts`) matches it.
+FAILURE_MARKER = "FBS_FAILED"
 
 
 def now() -> str:
@@ -24,6 +29,35 @@ def now() -> str:
 
 def dumps(obj: object) -> bytes:
     return (json.dumps(obj, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+
+
+class ResourceMeter:
+    """Wall time, CPU time and peak memory since it was made, for manifests."""
+
+    def __init__(self) -> None:
+        self.wall, self.cpu = time.monotonic(), self._cpu()
+
+    @staticmethod
+    def _cpu() -> float:
+        return sum(getattr(resource.getrusage(w), f) for w in (resource.RUSAGE_SELF, resource.RUSAGE_CHILDREN)
+                   for f in ("ru_utime", "ru_stime"))
+
+    @staticmethod
+    def _container_peak() -> int | None:
+        """The container's peak memory (cgroup v2, then v1): what Cloud Run's memory limit applies to."""
+        for f in ("/sys/fs/cgroup/memory.peak", "/sys/fs/cgroup/memory/memory.max_usage_in_bytes"):
+            try:
+                return int(Path(f).read_text())
+            except (OSError, ValueError):
+                continue
+        return None
+
+    def usage(self) -> dict:
+        unit = 1 if sys.platform == "darwin" else 1024  # ru_maxrss: bytes on macOS, KiB on Linux
+        rss = max(resource.getrusage(w).ru_maxrss for w in (resource.RUSAGE_SELF, resource.RUSAGE_CHILDREN)) * unit
+        peak = self._container_peak()
+        return {"wall_s": round(time.monotonic() - self.wall, 1), "cpu_s": round(self._cpu() - self.cpu, 1),
+                "max_process_rss_mib": round(rss / 2**20), "container_peak_mib": None if peak is None else round(peak / 2**20)}
 
 
 def _git(*args: str) -> str:
@@ -102,6 +136,11 @@ class JobContext:
     @cached_property
     def key(self) -> bytes:
         return self._key if self._key is not None else load_id_key(self.env)
+
+    def log_failure(self, subject: str, reason: str) -> None:
+        """One line per failure, starting with FAILURE_MARKER, on stderr (Cloud Logging keeps it)."""
+        print(f"{FAILURE_MARKER} job={self.job} env={self.env.name} task={self.task_index}/{self.task_count}"
+              f" {subject}: {reason}", file=sys.stderr, flush=True)
 
     def manifest(self, **fields) -> dict:
         """manifest.json fields common to every job, plus the job's own."""

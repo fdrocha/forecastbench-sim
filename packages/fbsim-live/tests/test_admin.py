@@ -203,3 +203,17 @@ def test_cloud_run_of_undeployed_job(deployed, capsys):
     with pytest.raises(EnvError, match="not deployed"):
         admin.check_deployed_code(load_jobs()["list-worlds"], DEV, dry_run=False)
     assert admin.check_deployed_code(load_jobs()["list-worlds"], DEV, dry_run=True) == "(not deployed)"
+
+
+def test_gen_micropolis_is_retried_once_and_the_alert_matches_its_failure_line():
+    from pathlib import Path
+
+    from fbsim_live.context import FAILURE_MARKER
+
+    jobs = load_jobs()
+    cmd = admin.deploy_command(jobs["gen-micropolis"], DEV, "abc", Path("e.json"))
+    assert "--max-retries=1" in cmd
+    assert "--max-retries=0" in admin.deploy_command(jobs["list-worlds"], DEV, "abc", Path("e.json"))
+    f = admin.alert_filter(DEV)
+    assert 'job_name=~"^fbs-dev-"' in f and f'textPayload:"{FAILURE_MARKER}"' in f
+    assert admin.alert_policy(DEV, "ch")["notificationChannels"] == ["ch"]
