@@ -45,7 +45,7 @@ uv run fbs --env dev deploy list-worlds        # only these jobs (and their imag
 uv run fbs --env dev --dry-run deploy          # print the builds and deploys, change nothing
 uv run fbs --env dev cleanup-images            # delete every image version not tagged prod-*
 uv run fbs --env dev clear-buckets             # delete every object in the dev buckets
-uv run fbs --env dev setup-alerts --email ADDR # email ADDR when a dev job fails
+uv run fbs --env dev setup-alerts              # email alert_email (envs.toml) when a dev job fails
 uv run fbs --env dev status --round D          # each world of round D and the status of its bank folder
 ```
 

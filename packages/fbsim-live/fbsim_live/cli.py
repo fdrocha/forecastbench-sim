@@ -52,7 +52,7 @@ def build_parser(jobs) -> argparse.ArgumentParser:
     p.add_argument("--round", required=True, metavar="D", help="round label (YYYY-MM-DD)")
     p.add_argument("--problems", action="store_true", help="only the worlds that are not done")
     p = sub.add_parser("setup-alerts", help="email an address whenever a job logs a failure or a task dies")
-    p.add_argument("--email", required=True, help="where the alerts go")
+    p.add_argument("--email", help="where the alerts go (default: the environment's alert_email)")
     return ap
 
 
@@ -92,7 +92,7 @@ def main(argv: list[str] | None = None) -> None:
 
                 print_round_status(make_context("status", env, args.local_root), args.round, args.problems)
             elif args.command == "setup-alerts":
-                admin.setup_alerts(env, args.email, args.dry_run)
+                admin.setup_alerts(env, args.email or env.extra.get("alert_email"), args.dry_run)
             else:
                 admin.clear_buckets(env, args.local_root, args.dry_run, args.yes)
             return

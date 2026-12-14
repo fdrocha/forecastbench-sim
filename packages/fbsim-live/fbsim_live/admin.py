@@ -306,9 +306,11 @@ def _api(method: str, url: str, body: dict | None = None) -> dict:
         raise EnvError(f"{method} {url}: {e.code} {e.read().decode(errors='replace')[:500]}") from None
 
 
-def setup_alerts(env: Env, email: str, dry_run: bool) -> None:
+def setup_alerts(env: Env, email: str | None, dry_run: bool) -> None:
     """Create (or update) an email channel and the alert policy that emails it on every logged job failure."""
     _gcp(env, "setup-alerts")
+    if not email:
+        raise EnvError(f"no alert address: set alert_email in the [{env.name}] section of envs.toml or pass --email")
     base = f"{MONITORING}/projects/{env.project}"
     channel_body = {"type": "email", "displayName": f"fbs-{env.name} alerts: {email}", "labels": {"email_address": email}}
     if dry_run:

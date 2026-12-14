@@ -217,3 +217,14 @@ def test_gen_micropolis_is_retried_once_and_the_alert_matches_its_failure_line()
     f = admin.alert_filter(DEV)
     assert 'job_name=~"^fbs-dev-"' in f and f'textPayload:"{FAILURE_MARKER}"' in f
     assert admin.alert_policy(DEV, "ch")["notificationChannels"] == ["ch"]
+
+
+def test_setup_alerts_needs_an_address(monkeypatch):
+    import pytest
+    from fbsim_live import admin
+    from fbsim_live.envs import Env, EnvError
+
+    monkeypatch.setattr(admin, "_gcp", lambda env, what: None)
+    env = Env(name="dev", kind="gcp", buckets={"private": "p", "public": "q"}, project="proj")
+    with pytest.raises(EnvError, match="alert_email"):
+        admin.setup_alerts(env, None, dry_run=True)
