@@ -1,4 +1,4 @@
-# FreeCiv v3
+# FreeCiv pipeline
 
 The FreeCiv pipeline behind the ForecastBench-Sim paper (Jaeho Lee, September 2026): eight anchor games played to
 turn 60, 1,000 replays of each from turn 60, question sets whose truth is the frequency or distribution over the
@@ -8,8 +8,8 @@ paper's producer commit, tagged `paper-freeciv-producer`; the code here has chan
 | folder | contents |
 |---|---|
 | `fleet/` | RunPod scripts for the replay fleet; `make_bundle.sh` assembles what `bringup.sh` sends to each pod |
-| `draw/` | corpus consolidation, candidate pools (`bank.py`), the structural draw (`draw.py`), resolution criteria, natural conditionals, report regeneration, QC |
-| `run/` | elicitation (`elicit.py` batched, `elicit_natcond.py`, `elicit_intcond.py`, `effort_check.py`), scoring (`score.py`, `score_intcond.py`), row rebuild |
+| `draw/` | corpus consolidation, candidate pools (`bank.py`), the structural draw (`draw.py`), resolution criteria, natural conditionals, interventional conditionals, report regeneration, QC |
+| `run/` | elicitation (`elicit.py` batched, `elicit_natcond.py`, `elicit_intcond.py`, `effort_check.py`), scoring (`score.py`, `score_intcond.py`), row rebuild, the paper check (`paper_check.py`) |
 | `runcfg.py` | a run's configuration (`run.env`) for the Python scripts |
 
 ## Runs
