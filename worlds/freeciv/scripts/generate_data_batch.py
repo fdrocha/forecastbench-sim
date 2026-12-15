@@ -11,7 +11,6 @@ Usage:
 """
 
 import argparse
-import json
 import sys
 from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -21,7 +20,6 @@ from fbsim_core.local import data_dir
 FC_DATA = data_dir("freeciv")
 
 # Add src to path
-sys.path.insert(0, str(Path(__file__).parent / 'src'))
 
 
 def process_single_recording(args: tuple) -> tuple[str, bool, str]:

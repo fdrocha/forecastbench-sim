@@ -40,7 +40,6 @@ from freeciv_world.freeciv.tech.tech_ctrl import TechCtrl
 from freeciv_world.freeciv.utils.fc_events import E_UNDEFINED, E_BAD_COMMAND, E_SCRIPT, E_GAME_END, E_DESTROYED, E_DIPLOMACY, E_SETTING, E_CONNECTION
 from freeciv_world.freeciv.utils.fc_types import packet_nation_select_req, packet_player_phase_done, packet_chat_msg_req
 from freeciv_world.freeciv.utils.utility import clean_html
-from freeciv_world.freeciv.utils.civ_monitor import CivMonitor
 from freeciv_world.freeciv.utils.freeciv_logging import fc_logger
 
 from freeciv_world.freeciv.turn_manager import TurnManager
@@ -141,6 +140,7 @@ class CivController(CivPropController):
 
         # Monitor
         if self.visualize:
+            from freeciv_world.freeciv.utils.civ_monitor import CivMonitor  # needs the screenshots extra (selenium)
             self.monitor = CivMonitor(self.host, self.username, self.client_port,
                                       global_view=fc_args['debug.global_view_screenshot'])
 
@@ -326,26 +326,6 @@ class CivController(CivPropController):
 
         return False
     
-    def get_assistant_action(self):
-        my_player_id = self.player_ctrl.my_player_id
-        if len(self.unit_ctrl.assistant) == 0:
-            packet = {
-                'pid': 261, 
-                'playerno': self.player_ctrl.my_player_id
-            }
-            fc_logger.info(packet)
-            self.ws_client.send_request(
-                packet, 
-                (262, self.player_ctrl.my_player_id)
-            )
-            self.lock_control()
-
-        if len(self.unit_ctrl.assistant) == 0:
-            return
-
-        action = self.unit_ctrl.assistant.pop(0)
-        return action
-
     def maybe_grant_control_to_player(self):
         """
         Check whether the player is ready to act. If true, the controller should stop the WebSocket loop and grant control to the player.
@@ -781,15 +761,6 @@ class CivController(CivPropController):
                   "style": pnation['style']}
 
         self.ws_client.send_request(packet)
-
-    def change_ruleset(self, to):
-        # """Change the ruleset to"""
-
-        # send_message("/rulesetdir " + to)
-        # // reset some ruleset defined settings.
-        # send_message("/set nationset all")
-        # submit_nation_choice(chosen_nation, choosing_player)
-        raise Exception("Not implemented")
 
     def handle_early_chat_msg(self, packet):
         """
