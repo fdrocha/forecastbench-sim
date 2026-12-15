@@ -44,6 +44,8 @@
  * 0..2^31-1, distinct) instead of the --branch-seeds range; continuations run in
  * file order. Every begin/end line carries the continuation's 0-based "index".
  * --game-level N overrides the city file's difficulty level right after loadCity().
+ * --city-file PATH loads a .cty from disk instead of a builtin city; the header's
+ * "city" is then the file name without .cty, and "cityFile" is PATH.
  *
  * Usage:
  *   pnpm tsx cli/run_continuations.js --city haight --branch-at 1440 --horizon 480 \
@@ -66,6 +68,7 @@ import {
 	parseInterventions
 } from './lib/interventions.js';
 import { GAME_LEVELS, applyGameLevel, gameLevelOf } from './lib/gameLevel.js';
+import { cityFileName, installCityFile } from './lib/cityFile.js';
 
 const TICKS_PER_TURN = 16; // one cityTime increment (see simulate.cpp phaseCycle)
 // Retries of an intervention that missed: seed + k*RETRY_STRIDE, disjoint from
@@ -111,7 +114,12 @@ function parseSeedRange(text) {
 const argv = yargs(hideBin(process.argv))
 	.scriptName('run_continuations')
 	.usage('$0 --city <name> --branch-at <S turns> --horizon <H turns> --branch-seeds <lo-hi>')
-	.option('city', { alias: 'c', type: 'string', choices: BUILTIN_CITIES, default: 'haight', describe: 'Builtin city to load.' })
+	.option('city', { alias: 'c', type: 'string', choices: BUILTIN_CITIES, describe: 'Builtin city to load (default: haight).' })
+	.option('city-file', {
+		type: 'string',
+		describe: 'A .cty file (27,120 or 51,120 bytes) to load instead of a builtin city; its name without .cty is the header\'s "city".'
+	})
+	.conflicts('city-file', 'city')
 	.option('seed', {
 		type: 'number',
 		default: 42,
@@ -165,6 +173,8 @@ const argv = yargs(hideBin(process.argv))
 	.alias('help', 'h')
 	.strict()
 	.parseSync();
+
+const cityName = argv.cityFile !== undefined ? cityFileName(argv.cityFile) : (argv.city ?? 'haight');
 
 if ((argv.branchSeeds === undefined) === (argv.branchSeedFile === undefined)) {
 	throw new Error('give exactly one of --branch-seeds and --branch-seed-file');
@@ -409,9 +419,9 @@ async function main() {
 	if (!argv.disasters) micropolis.enableDisasters = false; // init() forces it on
 	micropolis.seedRandom(argv.seed); // must precede loadCity(); see run_sim.js
 
-	const cityPath = `/cities/${argv.city}.cty`;
+	const cityPath = argv.cityFile !== undefined ? installCityFile(engine, argv.cityFile) : `/cities/${cityName}.cty`;
 	if (!micropolis.loadCity(cityPath)) {
-		console.error(`Failed to load builtin city "${argv.city}" (${cityPath})`);
+		console.error(`Failed to load city "${cityName}" (${argv.cityFile ?? cityPath})`);
 		micropolis.delete();
 		process.exitCode = 1;
 		return;
@@ -448,7 +458,8 @@ async function main() {
 
 	emit({
 		kind: 'header',
-		city: argv.city,
+		city: cityName,
+		...(argv.cityFile !== undefined ? { cityFile: argv.cityFile } : {}),
 		trunkSeed: argv.seed,
 		branchAt: argv.branchAt,
 		horizon: argv.horizon,
@@ -557,7 +568,7 @@ async function main() {
 	const contMs = tCont1 - tCont0;
 	console.error(
 		[
-			`city=${argv.city} trunkSeed=${argv.seed} S=${argv.branchAt} H=${argv.horizon} seeds=${seedRange ? `${seedRange.lo}-${seedRange.hi}` : `${seeds.length} from ${argv.branchSeedFile}`}`,
+			`city=${cityName} trunkSeed=${argv.seed} S=${argv.branchAt} H=${argv.horizon} seeds=${seedRange ? `${seedRange.lo}-${seedRange.hi}` : `${seeds.length} from ${argv.branchSeedFile}`}`,
 			`startup ${(tTrunk0 - t0).toFixed(0)} ms, trunk (${branchTick} ticks) ${(tTrunk1 - tTrunk0).toFixed(0)} ms,`,
 			`${nRuns} continuations (${argv.horizon * TICKS_PER_TURN} ticks each) ${contMs.toFixed(0)} ms total,`,
 			...(interventions.length ? [`${nMissed} intervention attempts missed,`] : []),

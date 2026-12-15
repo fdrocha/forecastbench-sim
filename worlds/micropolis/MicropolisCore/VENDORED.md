@@ -5,8 +5,8 @@ Micropolis world runs (`micropolis_world.module_globals.ENGINE_ROOT`).
 
 - Repository: https://github.com/fdrocha/MicropolisCore (fork of SimHacker/MicropolisCore)
 - Branch: `fbs`
-- Commit: `5bccfe810f5c520336a5f3fd08b41354946f7653` (2026-12-10)
-- Vendored: December 10, 2026
+- Commit: `614f11823dc71fe7e2f1b3a8d73641ad0a89fc40` (2026-12-15)
+- Vendored: December 15, 2026
 
 `engine_commit_note()` reads the commit line above, so update it when re-vendoring.
 
