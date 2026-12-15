@@ -76,7 +76,7 @@ for f in "$RUNS"/*/run.env; do
 done
 mkdir -p "$D/fleet_state"
 cat > "$D/run.env" <<EOF
-# FreeCiv v3 run $RUN, created $(date -u +%FT%TZ) at commit $COMMIT. Read by
+# FreeCiv run $RUN, created $(date -u +%FT%TZ) at commit $COMMIT. Read by
 # fleet/paths.sh, the pods (bringup.sh ships it) and runcfg.py. Change it only before the first anchor is played.
 FBSIM_RUN=$RUN
 FBSIM_N_PLAYERS=$NP

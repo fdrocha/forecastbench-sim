@@ -1,4 +1,4 @@
-# FreeCiv v3 runbook: one eval run, end to end
+# FreeCiv runbook: one eval run, end to end
 
 A run is done with nine numbered scripts in `worlds/freeciv/pipeline/fleet/`, one per step. Code paths are relative
 to `worlds/freeciv/pipeline/` unless they start with `data/` or `credentials/`, the repository-root symlinks to the
