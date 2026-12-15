@@ -86,6 +86,6 @@ uv run python effort_check.py --paper --models-file models.csv --models OPENROUT
 ```
 
 The interventional conditionals need the base run `p5_t60_ic` and its arms (`FBSIM_FREECIV_RUNS` names the folder
-holding them): `elicit_intcond.py --run p5_t60_ic --models "NAME"`, then `score_intcond.py --run p5_t60_ic`. The
+holding them; runs made before December 15, 2026 are in `data/freeciv_old/pipeline/runs`): `elicit_intcond.py --run p5_t60_ic --models "NAME"`, then `score_intcond.py --run p5_t60_ic`. The
 tables and figures are built in `forecastbench-sim-paper` from these outputs.
 
