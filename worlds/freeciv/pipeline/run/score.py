@@ -30,7 +30,7 @@ Rules
                                          gain = stay - excess_t2; nonews: excess_nonews = (p_nn - p)^2, drift = p_nn - p1;
                                          single: excess_single = (p_s - p_given)^2.  move = p2 - p1 vs target = p_given - p.
 Missing / unparsed answers: binary answers are left out of the scores with a run (`--impute-binary none`, the default), and
-scored as p = 0.5 without one (the paper's rule; `--impute-binary P` sets it); continuous and natcond rows are always left
+scored as p = 0.5 with `--paper` (the paper's rule; `--impute-binary P` sets it); continuous and natcond rows are always left
 out. Every question asked keeps its row, so the parse rate is reported alongside every aggregate.
 """
 import argparse, csv, glob, json, math, os, sys, collections

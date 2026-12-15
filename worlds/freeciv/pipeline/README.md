@@ -51,8 +51,8 @@ The numbered scripts in `fleet/` run a whole run, one step each. Each takes the 
 `fleet/runs` links to the run folders (`scripts/setup_worktree.sh` creates it), so `source runs/<run>/shell.sh` works
 from `fleet/` for manual commands.
 
-Without a run the Python scripts keep the paper's settings (5 players, turn 60, horizons 90..210) and need explicit
-folders; with them they reproduce the paper's sets, reports and prompts byte for byte. The step-by-step procedure is
+With `--paper` instead of a run, the Python scripts use the paper's profile (5 players, turn 60, horizons 90..210)
+and need explicit folders; with them they reproduce the paper's sets, reports and prompts byte for byte. The step-by-step procedure is
 in `RUNBOOK.md`.
 
 Other inputs live outside this folder:
