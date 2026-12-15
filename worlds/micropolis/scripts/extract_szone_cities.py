@@ -3,7 +3,8 @@
 
 The CD's CTY/*.CT_ files are SZDD-compressed (MS-DOS COMPRESS/EXPAND.EXE); each expands to a
 128-byte MacBinary header plus the 27,120-byte save that run_sim.js/run_continuations.js
---city-file load. Reads the ISO with bsdtar (macOS; libarchive-tools on Linux).
+--city loads, named in lower case (CAIRO.CT_ -> cairo.cty). Reads the ISO with bsdtar
+(macOS; libarchive-tools on Linux).
 
 Usage:
     scripts/extract_szone_cities.py SZONE.iso OUT_DIR
@@ -71,7 +72,11 @@ def city_bytes(data):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("iso", type=Path, help="the SZONE CD-ROM image")
-    ap.add_argument("out_dir", type=Path, help="where to write <NAME>.cty")
+    ap.add_argument(
+        "out_dir",
+        type=Path,
+        help="where to write <name>.cty (the CD's file name, lower-cased)",
+    )
     args = ap.parse_args()
     if shutil.which("bsdtar") is None:
         sys.exit("bsdtar not found (macOS has it; on Linux install libarchive-tools)")
@@ -90,7 +95,7 @@ def main():
                 print(f"{src.name}: {e}", file=sys.stderr)
                 failed += 1
                 continue
-            (args.out_dir / f"{src.stem}.cty").write_bytes(city)
+            (args.out_dir / f"{src.stem.lower()}.cty").write_bytes(city)
     print(
         f"wrote {len(sources) - failed} cities to {args.out_dir}"
         + (f"; {failed} failed" if failed else "")
