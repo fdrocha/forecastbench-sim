@@ -3,8 +3,8 @@
 /**
  * Standalone headless simulation runner.
  *
- * Loads one of the cities packaged inside the WASM engine (or, with
- * --city-file, a .cty file from disk), ticks it forward
+ * Loads one of the cities packaged inside the WASM engine (or, when --city
+ * ends in .cty, a city file from disk), ticks it forward
  * a fixed number of times, and records per-tick city stats as JSONL. Every
  * engine callback (messages, budget/date/fund updates, tool results,
  * disasters, etc.) is also logged as JSONL to a companion .log file next to
@@ -18,11 +18,11 @@
  *
  * Usage:
  *   pnpm run run-sim --city haight --ticks 200
- *   pnpm run run-sim --city-file path/to/mycity.cty --turns 480
+ *   pnpm run run-sim --city path/to/mycity.cty --turns 480
  *   pnpm run run-sim --help   # lists all builtin city choices
  *
  * Output goes to <output-base-dir>/<city>/log-seed<seed>[-nodisasters].jsonl
- * (<city> is the file name without .cty for --city-file),
+ * (<city> is the file name without .cty for a city file),
  * with the event log next to it as events-seed<seed>[-nodisasters].jsonl.
  *
  * --at TURN:ACTION (repeatable) triggers a disaster or demolishes buildings
@@ -50,7 +50,7 @@ import {
 	parseInterventions
 } from './lib/interventions.js';
 import { GAME_LEVELS, applyGameLevel } from './lib/gameLevel.js';
-import { cityFileName, installCityFile } from './lib/cityFile.js';
+import { checkCity, cityLoadPath, cityName as cityNameOf, isCityFile } from './lib/cityFile.js';
 
 // Events that fire every tick (or nearly so) and rarely carry information
 // useful for offline analysis. Skipped unless --verbose-log is passed.
@@ -105,14 +105,10 @@ const argv = yargs(hideBin(process.argv))
 	.option('city', {
 		alias: 'c',
 		type: 'string',
-		choices: BUILTIN_CITIES,
-		describe: 'Builtin city to load (default: haight).'
+		default: 'haight',
+		describe: `Builtin city (${BUILTIN_CITIES.join(', ')}), or a path to a .cty file (27,120 or 51,120 bytes), any argument ending in .cty; a file's name without .cty is the city's name.`
 	})
-	.option('city-file', {
-		type: 'string',
-		describe: 'A .cty file (27,120 or 51,120 bytes) to load instead of a builtin city; its name without .cty names the output folder.'
-	})
-	.conflicts('city-file', 'city')
+	.check((a) => checkCity(a.city, BUILTIN_CITIES))
 	.option('ticks', {
 		alias: 't',
 		type: 'number',
@@ -175,7 +171,7 @@ const argv = yargs(hideBin(process.argv))
 	.example('$0 --city haight --turns 200 --at 96:demolishPowerPlants', 'Demolish every power plant after turn 96')
 	.example('$0 --city haight --ticks 500', 'Run haight for 500 ticks')
 	.example('$0 --city haight --turns 500', 'Run haight for 500 turns (8000 ticks), logging exactly 500 rows')
-	.example('$0 --city-file mycity.cty --turns 480', 'Run mycity.cty from disk for 480 turns')
+	.example('$0 --city mycity.cty --turns 480', 'Run mycity.cty from disk for 480 turns')
 	.help()
 	.alias('help', 'h')
 	.strict()
@@ -185,7 +181,7 @@ const argv = yargs(hideBin(process.argv))
 // phaseCycle) — so --turns N logs exactly N rows without --log-every-tick.
 const TICKS_PER_TURN = 16;
 const totalTicks = argv.turns !== undefined ? argv.turns * TICKS_PER_TURN : argv.ticks ?? 100;
-const cityName = argv.cityFile !== undefined ? cityFileName(argv.cityFile) : (argv.city ?? 'haight');
+const cityName = cityNameOf(argv.city);
 
 // Unwraps embind enum-style values ({value: N}) down to a plain number;
 // passes plain numbers/strings/booleans through untouched.
@@ -423,7 +419,7 @@ function outputPathsFor(outputBaseDir, city, seed, disastersEnabled, interventio
 
 async function main() {
 	const engine = await loadMicropolisMainModule();
-	const cityPath = argv.cityFile !== undefined ? installCityFile(engine, argv.cityFile) : `/cities/${cityName}.cty`;
+	const cityPath = cityLoadPath(engine, argv.city);
 	const micropolis = new engine.Micropolis();
 
 	let interventions;
@@ -465,7 +461,7 @@ async function main() {
 
 	const loaded = micropolis.loadCity(cityPath);
 	if (!loaded) {
-		console.error(`Failed to load city "${cityName}" (${argv.cityFile ?? cityPath})`);
+		console.error(`Failed to load city "${cityName}" (${isCityFile(argv.city) ? argv.city : cityPath})`);
 		micropolis.delete();
 		process.exitCode = 1;
 		return;
