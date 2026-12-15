@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""criteria_v1.py DRAW_DIR BANK_DIR — attach resolution criteria to every item (keyed on family + params, never on
+"""criteria.py DRAW_DIR BANK_DIR — attach resolution criteria to every item (keyed on family + params, never on
 text) and export the full 1,000-replay value distribution for every continuous item.
 
 Fairness rule: criteria state how WE resolve — which recorded quantity, the exact turn/window semantics, ties,
 what counts — and nothing that teaches game mechanics a model is expected to know.
 --no-barbarians (worlds played with barbarians DISABLED) drops the barbarian clauses of the capture and loss rules.
---run NAME or FBSIM_RUN: folders default to the run's sets/draw_v1/ and bank_v1/, turns come from its run.env, and
+--run NAME or FBSIM_RUN: folders default to the run's sets/draw/ and bank/, turns come from its run.env, and
 FBSIM_BARBARIANS=DISABLED there implies --no-barbarians."""
 import json, os, sys, pickle, re
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1])); import runcfg
 RUN = runcfg.pop_run()
-D, B = runcfg.positional(RUN, ['sets/draw_v1', 'bank_v1'], usage='criteria_v1.py DRAW_DIR BANK_DIR')
+D, B = runcfg.positional(RUN, ['sets/draw', 'bank'], usage='criteria.py DRAW_DIR BANK_DIR')
 FORK, START, REVEAL_END = RUN.fork_turn, RUN.start, RUN.reveal_end
 W = {fn[:-4]: pickle.load(open(os.path.join(B, fn), 'rb')) for fn in os.listdir(B) if fn.endswith('.pkl')}
 def name(world, cid): return W[world]['civ_names'].get(str(cid), str(cid))

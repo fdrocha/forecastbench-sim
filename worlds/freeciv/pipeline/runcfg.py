@@ -1,4 +1,4 @@
-"""runcfg.py — one FreeCiv v3 run's configuration, read from data/freeciv/fbsim_v3/runs/<run>/run.env.
+"""runcfg.py — one FreeCiv v3 run's configuration, read from data/freeciv/pipeline/runs/<run>/run.env.
 
 The run is named by `--run NAME` or FBSIM_RUN; with neither, the paper's settings apply (5 players, fork turn 60,
 horizons 90..210). fleet/1_new_run.sh writes run.env; fleet/paths.sh sources the same file.
@@ -13,10 +13,10 @@ DEFAULTS = {"FBSIM_N_PLAYERS": "5", "FBSIM_BARBARIANS": "", "FBSIM_FORK_TURN": "
 
 
 def runs_root() -> Path:
-    """FBSIM_FREECIV_RUNS, else <repo>/data/freeciv/fbsim_v3/runs, located from this file as fleet/paths.sh does."""
+    """FBSIM_FREECIV_RUNS, else <repo>/data/freeciv/pipeline/runs, located from this file as fleet/paths.sh does."""
     if os.environ.get("FBSIM_FREECIV_RUNS"):
         return Path(os.environ["FBSIM_FREECIV_RUNS"])
-    return Path(__file__).resolve().parents[3] / "data" / "freeciv" / "fbsim_v3" / "runs"
+    return Path(__file__).resolve().parents[3] / "data" / "freeciv" / "pipeline" / "runs"
 
 
 def parse_env(path) -> dict:
@@ -99,8 +99,29 @@ def no_news(text: str, run: Run) -> str:
 
 
 def eval_data(run: Run, default) -> Path:
-    """Folder with sets/, reports/ and run/models_v*.csv: FBSIM_FREECIV_V3_DATA, else the run folder, else `default`."""
-    return Path(os.environ.get("FBSIM_FREECIV_V3_DATA") or run.dir or default)
+    """Folder with sets/, reports/ and run/<models file>: FBSIM_FREECIV_DATA, else the run folder, else `default`."""
+    return Path(os.environ.get("FBSIM_FREECIV_DATA") or run.dir or default)
+
+
+# The paper's data archive (datasets/freeciv-source/worlds/freeciv/fbsim_v3) keeps the names of the tagged producer;
+# a run folder uses the unversioned ones.
+PAPER_DRAW = "draw_v1"
+PAPER_MODELS = "models_v2.csv"
+
+
+def _is_run_folder(run: Run, data) -> bool:
+    return run.dir is not None and Path(data).resolve() == run.dir.resolve()
+
+
+def sets_dir(run: Run, data) -> Path:
+    """data/sets/<draw>: FBSIM_FREECIV_DRAW, else "draw" in a run folder, else the archive's draw_v1."""
+    draw = os.environ.get("FBSIM_FREECIV_DRAW") or ("draw" if _is_run_folder(run, data) else PAPER_DRAW)
+    return Path(data) / "sets" / draw
+
+
+def models_file(run: Run, data) -> Path:
+    """data/run/models.csv in a run folder, else the archive's models_v2.csv."""
+    return Path(data) / "run" / ("models.csv" if _is_run_folder(run, data) else PAPER_MODELS)
 
 
 def pop_run(argv=sys.argv) -> Run:

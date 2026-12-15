@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""draw_v1.py BANK_DIR OUT_DIR [--seed 2026] [--run NAME]
+"""draw.py BANK_DIR OUT_DIR [--seed 2026] [--run NAME]
 Stratified random draws (structural strata only; never on the noisy estimate beyond the band a question sits in):
   bank      750 = 5 horizons x 5 bands over (.05,.95) x 30; caps: <=6/world and <=6/family per band-cell, NB1_threshold <=150 total,
             one question per subject (per subject and band with one player); with a run the cells take turns
@@ -8,15 +8,15 @@ Stratified random draws (structural strata only; never on the noisy estimate bey
   continuous 300 = 240 spread (~6/family/horizon over 8 families, T90 4) + 60 timing at T210 (P9 40, P7 15, P8 5); IQR>0
   natcond   600 = 4 horizons (120..210) x 150 from BANK questions x reveals, blocks A30 B20 C1 20 C2 50 D30,
             template-balanced inside blocks, n_x >= replays/10 (100), <=2 reveals (distinct kinds) per question, <=8 cells per revealed event
-Horizons are the run's (the paper's 90..210 above). --run NAME or FBSIM_RUN: folders default to the run's bank_v1/ and
-sets/draw_v1/, and FBSIM_NATCOND=0 in its run.env implies --no-natcond.
+Horizons are the run's (the paper's 90..210 above). --run NAME or FBSIM_RUN: folders default to the run's bank/ and
+sets/draw/, and FBSIM_NATCOND=0 in its run.env implies --no-natcond.
 --binary-only writes bank, tails and mirrors only; --no-natcond adds continuous but skips natcond.
 Truth for everything = all replays. Effect sizes for natcond are reported after the draw, never used for it."""
 import os, sys, json, pickle, random, collections, numpy as np
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1])); import runcfg
 RUN = runcfg.pop_run()
-BANK, OUT = runcfg.positional(RUN, ['bank_v1', 'sets/draw_v1'], usage='draw_v1.py BANK_DIR OUT_DIR'); SEED = int(sys.argv[sys.argv.index('--seed') + 1]) if '--seed' in sys.argv else 2026
+BANK, OUT = runcfg.positional(RUN, ['bank', 'sets/draw'], usage='draw.py BANK_DIR OUT_DIR'); SEED = int(sys.argv[sys.argv.index('--seed') + 1]) if '--seed' in sys.argv else 2026
 os.makedirs(OUT, exist_ok=True); rng = random.Random(SEED)
 def opt(name, default):
     return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
@@ -65,7 +65,7 @@ def draw_cells(cands, per_cell, cell_key, caps, order=None, balance=None, interl
         for f in fills: collections.deque(f, maxlen=0)
     return chosen
 def need(cands, name, rule):   # an empty set means too few replays per anchor: q moves in steps of 1/replays
-    if not cands: sys.exit(f"draw_v1.py: no candidates for the {name} set ({rule}); the run has too few replays per anchor")
+    if not cands: sys.exit(f"draw.py: no candidates for the {name} set ({rule}); the run has too few replays per anchor")
 def world(c): return c['world']
 def family(c): return c['family']
 def subj(c): return subject_key(c)
@@ -141,7 +141,7 @@ for w, D in W.items():
     X, Y = D['X'], D['Y']
     for ri, rev in enumerate(D['reveals']):
         x = X[ri]; nx = int(x.sum())
-        if nx < D['n'] / 10: continue   # 100 of the paper's 1,000 replays, as bank_v1's reveals
+        if nx < D['n'] / 10: continue   # 100 of the paper's 1,000 replays, as bank's reveals
         for q in bank_by_world[w] + extra_by_world[w]:
             b = block(rev, q)
             if b is None: continue

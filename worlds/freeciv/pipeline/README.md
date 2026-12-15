@@ -8,14 +8,14 @@ paper's producer commit, tagged `paper-freeciv-producer`; the code here has chan
 | folder | contents |
 |---|---|
 | `fleet/` | RunPod scripts for the replay fleet; `make_bundle.sh` assembles what `bringup.sh` sends to each pod |
-| `draw/` | corpus consolidation, candidate pools (`bank_v1.py`), the structural draw (`draw_v1.py`), resolution criteria, natural conditionals, report regeneration, QC |
-| `run/` | elicitation (`elicit_v2.py` batched, `elicit_natcond_v1.py`, `elicit_intcond_v1.py`, `effort_check_v2.py`), scoring (`score_v2.py`, `score_intcond_v1.py`), row rebuild |
+| `draw/` | corpus consolidation, candidate pools (`bank.py`), the structural draw (`draw.py`), resolution criteria, natural conditionals, report regeneration, QC |
+| `run/` | elicitation (`elicit.py` batched, `elicit_natcond.py`, `elicit_intcond.py`, `effort_check.py`), scoring (`score.py`, `score_intcond.py`), row rebuild |
 | `runcfg.py` | a run's configuration (`run.env`) for the Python scripts |
 
 ## Runs
 
 A run is one configuration (player count, barbarians, fork turn, horizons, rng range, anchor seeds) with its own
-folder, `data/freeciv/fbsim_v3/runs/<run>/`. `fleet/1_new_run.sh` creates it and its `run.env`, e.g.
+folder, `data/freeciv/pipeline/runs/<run>/`. `fleet/1_new_run.sh` creates it and its `run.env`, e.g.
 
 ```bash
 fleet/1_new_run.sh p2_t60 --players 2 --barbarians DISABLED --seeds 9201-9240
@@ -24,13 +24,13 @@ fleet/1_new_run.sh p5_t120 --fork-turn 120 --seeds 9301-9320      # horizons 150
 
 `1_new_run.sh` also writes `<run>/shell.sh`; `source` it to export `FBSIM_RUN=<run>` (and set the runbook's shorthands
 `R`, `S`, `K`, `V3`). `FBSIM_RUN` (or `--run <run>` on the Python scripts) then selects the run everywhere: the fleet scripts keep the
-run's ledger, queues and anchors in `<run>/fleet_state/`, name pods `fbsim3-<run>-...`, ship `run.env` to the pods and
-archive to `/vol/fbsim_v3/<run>/`; the draw, elicitation and scoring scripts read the fork turn, horizons, player count
+run's ledger, queues and anchors in `<run>/fleet_state/`, name pods `fciv-<run>-...`, ship `run.env` to the pods and
+archive to `/vol/freeciv/<run>/`; the draw, elicitation and scoring scripts read the fork turn, horizons, player count
 and barbarians from `run.env` and default their folders to the run's:
 
 ```
-runs/<run>/run.env  shell.sh  fleet_state/  raw/  consol_v4/  bank_v1/  sets/draw_v1/  reports/
-            run/models_v2.csv  evals/<label>/  scores/<label>/
+runs/<run>/run.env  shell.sh  fleet_state/  raw/  consol/  bank/  sets/draw/  reports/
+            run/models.csv  evals/<label>/  scores/<label>/
 ```
 
 The numbered scripts in `fleet/` run a whole run, one step each. Each takes the run name first, sources the run's
@@ -57,7 +57,7 @@ in `RUNBOOK.md`.
 
 Other inputs live outside this folder:
 
-- `FBSIM_FREECIV_V3_DATA`: overrides the elicitation folder (`sets/draw_v1/`, `reports/`, `run/models_v*.csv`), e.g.
+- `FBSIM_FREECIV_DATA`: overrides the elicitation folder (`sets/draw/`, `reports/`, `run/models_v*.csv`), e.g.
   `forecastbench-sim-paper/production/freeciv` for the paper's question sets, reports and model panels.
 - `OPENROUTER_API_KEY`, `RUNPOD_API_KEY`: exported, or in the repository's `credentials/.env`; never stored here.
   The fleet's ssh keys are `credentials/freeciv/{runpod_key,archive_key}` (set in `fleet/paths.sh`; see `AGENTS.md`).

@@ -2,7 +2,7 @@
 """check_do.py BASE ARM [ARM ...] — check that every replay of each intervention run starts from its edit: at the fork
 turn the treated civ has exactly the granted techs (count), gold and government on top of the base's state, and no
 other civ differs. Also reports, per world, the share still in the forced government one turn later, with a WARN when
-under half (the edit did not take: leave the stratum out of the draw, draw_intcond_v1.py --drop). Exits 1 on any
+under half (the edit did not take: leave the stratum out of the draw, draw_intcond.py --drop). Exits 1 on any
 failure; warnings do not change the exit code."""
 import argparse
 import os
@@ -13,7 +13,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import runcfg
-from intcond_v1 import load, parse_do
+from intcond import load, parse_do
 
 
 def check_world(b: dict, a: dict, do: list) -> tuple:
@@ -59,15 +59,15 @@ def main():
     base = runcfg.load(a.base); bad = 0; warn = []
     for arm in a.arms:
         r = runcfg.load(arm); do_env = runcfg.parse_env(r.dir / 'run.env').get('FBSIM_DO', '')
-        for fn in sorted(f for f in os.listdir(r.dir / 'consol_v4') if f.endswith('.pkl')):
+        for fn in sorted(f for f in os.listdir(r.dir / 'consol') if f.endswith('.pkl')):
             do = parse_do(do_env, fn[:-4])
-            fails, info = check_world(load(base.dir / 'consol_v4' / fn), load(r.dir / 'consol_v4' / fn), do)
+            fails, info = check_world(load(base.dir / 'consol' / fn), load(r.dir / 'consol' / fn), do)
             print(f"{arm} {fn[:-4]}: {'FAIL' if fails else 'ok'} ({' '.join(':'.join(s) for s in do)})")
             for s in fails: print(f'  FAIL {s}')
             for s in info: print(f'  {s}')
             bad += bool(fails); warn += [f'{arm} {fn[:-4]}' for s in info if s.startswith('WARN')]
     print(f'{bad} world(s) failed')
-    if warn: print(f"forced government mostly undone in: {', '.join(warn)}; leave them out with draw_intcond_v1.py --drop ARM:WORLD")
+    if warn: print(f"forced government mostly undone in: {', '.join(warn)}; leave them out with draw_intcond.py --drop ARM:WORLD")
     sys.exit(1 if bad else 0)
 
 

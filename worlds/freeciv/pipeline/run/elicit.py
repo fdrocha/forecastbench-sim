@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""elicit_v2.py — batched elicitation over the draw v1 sets via OpenRouter (run 2, 2026-09-19).
+"""elicit.py — batched elicitation over the draw v1 sets via OpenRouter (run 2, 2026-09-19).
 
 Run 2 (Jaeho, 2026-09-19): bank, tails, mirrors and continuous are batched here; the natural-conditional arm stays
-unbatched as in run 1 (elicit_natcond_v1.py for the re-pinned models, rebuild_natcond_rows.py for the rest).  The
+unbatched as in run 1 (elicit_natcond.py for the re-pinned models, rebuild_natcond_rows.py for the rest).  The
 grouped turn-2 code below is kept for a fully batched variant (--sets ...,natcond) but is not the run-2 design.
 
-  uv run python elicit_v2.py --out DIR [--models NAME_OR_ID,...] [--models-file models_v2.csv]
+  uv run python elicit.py --out DIR [--models NAME_OR_ID,...] [--models-file models.csv]
                              [--sets bank,tails,mirrors,continuous,natcond] [--per-prompt 50] [--t2 grouped|percell]
                              [--workers W] [--limit-batches N] [--smoke] [--dry-run]
 
@@ -36,7 +36,7 @@ has one record per API call: the messages sent, the response text and reasoning,
 Both are append-only and the run resumes from them.  A call whose answer block misses any asked question is
 re-asked once (fresh call); the response that answers more questions is kept.
 
-Provider routing follows Fabio's registry (models_v2.csv: endpoint, quantizations, ignore -> provider.only /
+Provider routing follows Fabio's registry (models.csv: endpoint, quantizations, ignore -> provider.only /
 quantizations / ignore, allow_fallbacks false, require_parameters true).  Reasoning as in run 1 (lowest level
 per model; DeepSeek V4 Flash at effort low, which it ignores, as in the other two worlds).
 
@@ -48,16 +48,16 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-V3 = HERE.parent
-sys.path.insert(0, str(V3))
+PIPELINE = HERE.parent
+sys.path.insert(0, str(PIPELINE))
 import runcfg  # noqa: E402
-# --run NAME or FBSIM_RUN names a run (data/freeciv/fbsim_v3/runs/<NAME>): its fork turn, civilization count and
-# folder. Question sets, world reports and model panels: FBSIM_FREECIV_V3_DATA, else the run folder, else this one,
-# laid out as sets/draw_v1/, reports/, run/models_v*.csv (e.g. forecastbench-sim-paper/production/freeciv).
-# FBSIM_FREECIV_V3_DRAW names the draw under sets/; FBSIM_FREECIV_N_CIVS overrides the run's civilization count.
+# --run NAME or FBSIM_RUN names a run (data/freeciv/pipeline/runs/<NAME>): its fork turn, civilization count and
+# folder. Question sets, world reports and model panels: FBSIM_FREECIV_DATA, else the run folder, else this one,
+# laid out as sets/<draw>/, reports/, run/<models file> (a run folder, or the paper's data archive: runcfg.sets_dir).
+# FBSIM_FREECIV_DRAW names the draw under sets/; FBSIM_FREECIV_N_CIVS overrides the run's civilization count.
 RUN = runcfg.pop_run()
-DATA = runcfg.eval_data(RUN, V3)
-SETS = DATA / "sets" / os.environ.get("FBSIM_FREECIV_V3_DRAW", "draw_v1")
+DATA = runcfg.eval_data(RUN, PIPELINE)
+SETS = runcfg.sets_dir(RUN, DATA)
 
 
 def with_civs(prefix):
@@ -448,8 +448,8 @@ def main():
     global KEY
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", default="", help="comma list of names or OpenRouter ids from the models file; default = every row")
-    ap.add_argument("--models-file", default=str(DATA / "run" / "models_v2.csv"))
-    ap.add_argument("--sets", default="bank,tails,mirrors,continuous", help="run 2 default: the natural conditionals stay unbatched (elicit_natcond_v1.py); add natcond to batch them")
+    ap.add_argument("--models-file", default=str(runcfg.models_file(RUN, DATA)))
+    ap.add_argument("--sets", default="bank,tails,mirrors,continuous", help="run 2 default: the natural conditionals stay unbatched (elicit_natcond.py); add natcond to batch them")
     ap.add_argument("--out", required=RUN.dir is None, help="default with a run: <run>/evals/<UTC timestamp>",
                     default=str(RUN.dir / "evals" / time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())) if RUN.dir else None)
     ap.add_argument("--per-prompt", type=int, default=50)
@@ -460,7 +460,7 @@ def main():
     ap.add_argument("--workers", type=int, default=0, help="override the models-file workers column")
     ap.add_argument("--limit-batches", type=int, default=0, help="only the first N turn-1 batches (and their follow-ups)")
     ap.add_argument("--smoke", action="store_true", help="one binary and one continuous batch of one world, with follow-ups")
-    ap.add_argument("--dry-run", action="store_true", help="build the jobs, print counts and write PREFLIGHT_v2.md, make no calls")
+    ap.add_argument("--dry-run", action="store_true", help="build the jobs, print counts and write PREFLIGHT.md, make no calls")
     ap.add_argument("--no-stream", action="store_true", help="plain (non-streamed) completions")
     ap.add_argument("--idle-timeout", type=int, default=180, help="seconds without data before a streamed attempt is retried")
     a = ap.parse_args()
@@ -497,7 +497,7 @@ def main():
         bc = next(x for x in jobs["t1"] if x["kind"] == "cont")
         t2j = next((j for j in jobs["t2"] if j["batch_id"] == b["id"]), None)
         nnj = next((j for j in jobs["nonews"] if j["batch_id"] == b["id"]), None)
-        L = ["# Preflight, elicit_v2 (batched)", "", f"Jobs per model: {len(jobs['t1'])} turn-1 prompts, {len(jobs['t2'])} turn-2 calls, "
+        L = ["# Preflight, elicit (batched)", "", f"Jobs per model: {len(jobs['t1'])} turn-1 prompts, {len(jobs['t2'])} turn-2 calls, "
              f"{len(jobs['nonews'])} no-news calls.", "", "## Example request body (first model, first batch; report truncated)", "```json",
              json.dumps(build_body(models[0], [{"role": "user", "content": user_content(b["prefix"][:600] + " ...", b["tail"], models[0]["openrouter_id"])}]), indent=1)[:4000],
              "```", "", f"## Turn-1 binary prompt, batch {b['id']} ({len(b['items'])} questions)", "```", b["prefix"][:1200] + "\n[... report continues ...]\n" + b["tail"], "```",
@@ -506,8 +506,8 @@ def main():
             L += ["", f"## Turn-2 follow-up ({t2j['id']}, {len(t2j['cells'])} cell(s))", "```", followup(TURN2, t2j["preamble"], [k for _, k in t2j["cells"]]), "```"]
         if nnj:
             L += ["", f"## No-news follow-up ({nnj['id']}, {len(nnj['qids'])} question(s))", "```", followup(NO_NEWS, "", [k for _, k in nnj["qids"]]), "```"]
-        (out / "PREFLIGHT_v2.md").write_text("\n".join(L) + "\n")
-        print("wrote", out / "PREFLIGHT_v2.md")
+        (out / "PREFLIGHT.md").write_text("\n".join(L) + "\n")
+        print("wrote", out / "PREFLIGHT.md")
         return
     if not KEY:
         sys.exit("OPENROUTER_API_KEY missing (export it or put it in credentials/.env)")

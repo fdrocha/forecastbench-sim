@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # 4_start_fleet.sh RUN N_WORKERS [--deadman HOURS=48] [--max-retries N=5] [--anchors "SEEDS"] [--name wX] — step 4:
-# start the replay fleet. Creates the archive pod on the run's network volume (fbsim3-<run>-arch, /vol/fbsim_v3/<run>/)
+# start the replay fleet. Creates the archive pod on the run's network volume (fciv-<run>-arch, /vol/freeciv/<run>/)
 # and copies the anchors to it, creates
-# N worker pods (fbsim3-<run>-w01..), deals the queue (kept anchors x FBSIM_RNG), brings the workers up in parallel and
+# N worker pods (fciv-<run>-w01..), deals the queue (kept anchors x FBSIM_RNG), brings the workers up in parallel and
 # launches their lanes. Workers delete themselves after HOURS whatever their state, so choose it above the expected run
 # time. A failed lane launch is retried up to N times per worker. For a top-up fleet after the first (a replaced anchor),
-# --anchors deals only those kept anchors and --name wX names the workers fbsim3-<run>-wX01.. so their archive folders
+# --anchors deals only those kept anchors and --name wX names the workers fciv-<run>-wX01.. so their archive folders
 # stay apart from the first fleet's; move the first fleet's fleet_state/queue/ aside first.
 # Safe to stop and rerun: existing pods, bringups and the queue are reused. Next: 5_finish.sh RUN
 set -uo pipefail

@@ -14,5 +14,5 @@ python /workspace/civbench/sg_tables.py $dirs --workers "$W" > $F/logs/sg_tables
 echo "sg_tables rc=$? ok=$(grep -c ' saves, ' $F/logs/sg_tables.log) err=$(grep -vc ' saves, ' $F/logs/sg_tables.log)"
 # final sync now (the loop also keeps running)
 read -r AIP APORT NAME < <(pgrep -af '/workspace/fleet/sync_loop.sh' | head -1 | awk '{print $(NF-3), $(NF-2), $(NF-1)}')
-rsync -a --partial --timeout=300 -e "ssh -i $F/archive_key -p $APORT -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o LogLevel=ERROR" /workspace/out/ "root@$AIP:/vol/fbsim_v3/$NAME/"
+rsync -a --partial --timeout=300 -e "ssh -i $F/archive_key -p $APORT -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o LogLevel=ERROR" /workspace/out/ "root@$AIP:/vol/freeciv/$NAME/"
 echo "final sync rc=$? $(date -u +%FT%TZ)"; date -u +%FT%TZ > $F/FINISHED

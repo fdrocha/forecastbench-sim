@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1])); import runcfg
 RUN = runcfg.pop_run()
 root, = runcfg.positional(RUN, ['raw'], usage='corpus_qc.py RAW_ROOT')
-HSAVES = (RUN.fork_turn, RUN.start, *RUN.horizons, RUN.end_turn + 1)   # the saves pull2.sh fetches
+HSAVES = (RUN.fork_turn, RUN.start, *RUN.horizons, RUN.end_turn + 1)   # the saves pull.sh fetches
 by = collections.defaultdict(dict); dups = collections.Counter(); trunc = collections.Counter(); sgt = collections.Counter()
 bad = []; stamps = collections.Counter(); neg = collections.Counter(); turns = collections.Counter(); hz = collections.Counter()
 for fp in sorted(glob.glob(f'{root}/**/*_data.json.gz', recursive=True)):

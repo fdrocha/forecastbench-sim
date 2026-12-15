@@ -13,9 +13,9 @@ step_init() {
 say() { echo "[$(date +%H:%M:%S)] $*"; }
 die() { echo "[$(date +%H:%M:%S)] ERROR: $*" >&2; exit 1; }
 confirm() { local a; read -r -p "$1 [y/N] " a; [ "$a" = y ] || [ "$a" = Y ]; }
-# live_pod SHORT — ID of this run's live (not deleted) pod named fbsim3-<run>-SHORT, or nothing
+# live_pod SHORT — ID of this run's live (not deleted) pod named fciv-<run>-SHORT, or nothing
 live_pod() { [ -f "$STATE/pods.tsv" ] && awk -F'\t' -v n="$POD_PREFIX$1" '$1 !~ /^#/ && $3 == n && $9 != "deleted" {id = $2} END {if (id) print id}' "$STATE/pods.tsv"; }
-# live_workers — IDs of this run's live worker pods (fbsim3-<run>-wNN)
+# live_workers — IDs of this run's live worker pods (fciv-<run>-wNN)
 live_workers() { [ -f "$STATE/pods.tsv" ] && awk -F'\t' -v p="$POD_PREFIX" '$1 !~ /^#/ && index($3, p "w") == 1 && $9 != "deleted" {print $2}' "$STATE/pods.tsv"; }
 # create_pod SHORT FLAVOR VCPU CLOUD [rp.sh create options] — reuse the live pod of that name or create it; prints its ID
 create_pod() {

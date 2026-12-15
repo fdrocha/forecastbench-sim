@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""bank_v1.py CONSOL_DIR OUT_DIR — generate EVERY roster instance per world with its full yes-vector (1000 replays),
+"""bank.py CONSOL_DIR OUT_DIR — generate EVERY roster instance per world with its full yes-vector (1000 replays),
 plus continuous instances (value vectors) and reveal vectors (turns 61-90 at fork turn 60). One source for bank, tails, mirrors,
 continuous and natural-conditional draws. Truth = all replays (qAll); qA/qB kept for reference.
 Output: OUT_DIR/<world>.pkl = {'bin': [inst...], 'Y': bool matrix [n_inst, n_rep], 'cont': [inst...], 'V': float matrix,
 'reveals': [rev...], 'X': bool matrix, 'civ_names', 'n'}
-Options: --run NAME (or FBSIM_RUN; folders default to the run's consol_v4/ and bank_v1/, turns from its run.env);
+Options: --run NAME (or FBSIM_RUN; folders default to the run's consol/ and bank/, turns from its run.env);
 --horizons 90,120 (default: the run's); --binary-only skips continuous instances and reveals."""
 import os, sys, pickle, itertools, collections, numpy as np
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1])); import runcfg
 RUN = runcfg.pop_run()
-CONSOL, OUT = runcfg.positional(RUN, ['consol_v4', 'bank_v1'], usage='bank_v1.py CONSOL_DIR OUT_DIR'); os.makedirs(OUT, exist_ok=True)
+CONSOL, OUT = runcfg.positional(RUN, ['consol', 'bank'], usage='bank.py CONSOL_DIR OUT_DIR'); os.makedirs(OUT, exist_ok=True)
 FORK, START, REVEAL_END = RUN.fork_turn, RUN.start, RUN.reveal_end
 WAR, CEASE, ARMI, PEACE, ALLY, NOMET = 1, 2, 3, 4, 5, 0
 HZ = tuple(int(h) for h in sys.argv[sys.argv.index('--horizons') + 1].split(',')) if '--horizons' in sys.argv else RUN.horizons

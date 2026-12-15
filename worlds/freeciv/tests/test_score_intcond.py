@@ -1,11 +1,11 @@
-"""Tests for fbsim_v3/run/score_intcond_v1.py: per-cell scores and first-parsed answers."""
+"""Tests for pipeline/run/score_intcond.py: per-cell scores and first-parsed answers."""
 import sys
 from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'fbsim_v3' / 'run'))
-import score_intcond_v1 as s
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'pipeline' / 'run'))
+import score_intcond as s
 
 CELL = dict(cell_id='ic000', qid='w:b1', arm='tech', who='treated', world='w', family='F', p_a=0.2, p_a_do=0.5)
 

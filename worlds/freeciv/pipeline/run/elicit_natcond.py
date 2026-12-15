@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
-"""elicit_natcond_v1.py — the natural-conditional arm exactly as run 1 asked it, for the re-pinned models.
+"""elicit_natcond.py — the natural-conditional arm exactly as run 1 asked it, for the re-pinned models.
 
-  uv run python elicit_natcond_v1.py [--run NAME] --out DIR --models "DeepSeek: DeepSeek V3,DeepSeek: DeepSeek V4 Flash 0731"
-                                     [--models-file models_v2.csv] [--workers W] [--limit N] [--dry-run]
+  uv run python elicit_natcond.py [--run NAME] --out DIR --models "DeepSeek: DeepSeek V3,DeepSeek: DeepSeek V4 Flash 0731"
+                                     [--models-file models.csv] [--workers W] [--limit N] [--dry-run]
 
 Run 2 keeps the natural conditionals unbatched: one question per prompt at turn 1, the uniform reveal sentence
 and the question again at turn 2, and the no-news control on 100 cells.  The prompt texts, message structure,
 parsing and row format are those of elicit_v1.py (run of 9 September), copied verbatim, so the rows for a
 re-pinned model are comparable with the run-1 rows reused for the other 22 (rebuild_natcond_rows.py).  Only the
-request's provider block differs: it comes from models_v2.csv through elicit_v2.build_body, so the pins match
+request's provider block differs: it comes from models.csv through elicit.build_body, so the pins match
 the Micropolis registry.  Per model: 355 turn-1 calls (276 bank questions and 124 extra value questions used
-only by cells), 400 turn-2 calls, 99 no-news calls.  Turn-1 rows carry arm "t1nc" (see score_v2.py).
+only by cells), 400 turn-2 calls, 99 no-news calls.  Turn-1 rows carry arm "t1nc" (see score.py).
 """
 import argparse, collections, json, os, re, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from elicit_v2 import RUN, DATA, REPORTS, SETS, FIRST_PARTY, with_civs, call, load_models, spent, runcfg  # noqa: E402
+from elicit import RUN, DATA, REPORTS, SETS, FIRST_PARTY, with_civs, call, load_models, spent, runcfg  # noqa: E402
 
 # ---- run-1 texts, verbatim (elicit_v1.py v1.8) ----
 BASE_PREFIX = """You will be asked a binary forecasting question about a simulation in progress. Your task is to estimate the probability that the event described in the question occurs. Please provide your reasoning before stating your final probability.
@@ -112,7 +112,7 @@ lock = threading.Lock()
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", required=True)
-    ap.add_argument("--models-file", default=str(DATA / "run" / "models_v2.csv"))
+    ap.add_argument("--models-file", default=str(runcfg.models_file(RUN, DATA)))
     ap.add_argument("--out", required=RUN.dir is None, help="default with a run: <run>/evals/natcond_<UTC timestamp>",
                     default=str(RUN.dir / "evals" / time.strftime("natcond_%Y%m%dT%H%M%SZ", time.gmtime())) if RUN.dir else None)
     ap.add_argument("--workers", type=int, default=0)
@@ -120,10 +120,10 @@ def main():
     ap.add_argument("--reask", type=int, default=1)
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
-    import elicit_v2
+    import elicit
     from fbsim_core.local import load_env
     load_env()  # credentials/.env; an exported variable wins
-    elicit_v2.KEY = os.environ.get("OPENROUTER_API_KEY")
+    elicit.KEY = os.environ.get("OPENROUTER_API_KEY")
     want = a.models.split(",")
     models = [m for m in load_models(a.models_file) if m["name"] in want or m["openrouter_id"] in want]
     missing = [w for w in want if not any(m["name"] == w or m["openrouter_id"] == w for m in models)]
@@ -133,7 +133,7 @@ def main():
     print(f"jobs per model: t1={len(jobs['t1'])} t2={len(jobs['t2'])} nonews={len(jobs['nonews'])} total={sum(len(v) for v in jobs.values())}; models={[m['name'] for m in models]}", flush=True)
     if a.dry_run:
         return
-    if not elicit_v2.KEY:
+    if not elicit.KEY:
         sys.exit("OPENROUTER_API_KEY missing (export it or put it in credentials/.env)")
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     ck = out / "results.jsonl"; done = {}

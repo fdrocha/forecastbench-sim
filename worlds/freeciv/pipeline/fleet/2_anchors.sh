@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 2_anchors.sh RUN [SEED ...] — step 2: play the run's anchor games on one pod (fbsim3-<run>-anchors), as many at a time
+# 2_anchors.sh RUN [SEED ...] — step 2: play the run's anchor games on one pod (fciv-<run>-anchors), as many at a time
 # as the pod has civservers, then pull them to fleet_state/anchors_raw/ and print the anchor QC table.
 # Seeds default to the run's FBSIM_SEEDS range. Waits until every anchor has finished; safe to stop and rerun (the pod,
 # its bringup and finished anchors are reused). Next: 3_keep_anchors.sh RUN SEED...

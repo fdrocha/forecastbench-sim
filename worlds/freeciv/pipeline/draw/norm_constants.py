@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""norm_constants_v1.py DRAW_DIR [--run NAME] — write DRAW_DIR/continuous_norm_constants.json for score_v2.py: one constant
+"""norm_constants.py DRAW_DIR [--run NAME] — write DRAW_DIR/continuous_norm_constants.json for score.py: one constant
 per continuous family (per metric inside NC1_value_at_T), the median over the family's items of the truth p05-p95 range,
 rounded to one significant figure (the paper's rule, draw v1.8). Timing families (P7-P9) get none, as in the paper.
---run NAME or FBSIM_RUN: DRAW_DIR defaults to the run's sets/draw_v1/."""
+--run NAME or FBSIM_RUN: DRAW_DIR defaults to the run's sets/draw/."""
 import json, os, sys
 from pathlib import Path
 import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1])); import runcfg
 RUN = runcfg.pop_run()
-D, = runcfg.positional(RUN, ['sets/draw_v1'], usage='norm_constants_v1.py DRAW_DIR')
+D, = runcfg.positional(RUN, ['sets/draw'], usage='norm_constants.py DRAW_DIR')
 TIMING = ('P7_', 'P8_', 'P9_')
 RULE = ("Fabio-style nCRPS_global: CRPS / one fixed constant per metric (Micropolis: population 20000, traffic 20, "
         "crime/pollution/land value 60, inferred from his CSV). FreeCiv analog: one constant per family (per metric inside "

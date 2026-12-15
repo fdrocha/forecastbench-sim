@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""intcond_v1.py BASE ARM=RUN[+RUN...] ... [--out DIR] [--placebo-draws 200] [--seed 0] — compare intervention runs
+"""intcond.py BASE ARM=RUN[+RUN...] ... [--out DIR] [--placebo-draws 200] [--seed 0] — compare intervention runs
 (1_new_run.sh --base BASE --do ...) with their base run.
 
-Stacks each arm's consol_v4 pickles onto the base's (tags "<arm>:<tag>"), builds one bank_v1 bank on the stack and
+Stacks each arm's consol pickles onto the base's (tags "<arm>:<tag>"), builds one bank bank on the stack and
 prints, per arm and horizon, |P(A | do X) - P(A)| over mid-range questions (0.05 < P(A) <= 0.95 on the base), for the
 treated civs and for the others, under a base-vs-base placebo of the arm's size (at most half the base each, so an
 arm as large as the base gets a half-vs-half placebo, noisier than the comparison itself). An arm's question is dropped when the
 intervention makes it misresolve (excluded()). Writes OUT/deltas.jsonl, one line per (arm, question); default OUT:
-the base run's intcond_v1/.
+the base run's intcond/.
 """
 import argparse
 import json
@@ -97,7 +97,7 @@ def main():
     ap.add_argument('base'); ap.add_argument('arms', nargs='+', metavar='ARM=RUN[+RUN...]')
     ap.add_argument('--out'); ap.add_argument('--placebo-draws', type=int, default=200); ap.add_argument('--seed', type=int, default=0)
     a = ap.parse_args()
-    base = runcfg.load(a.base); out = Path(a.out) if a.out else base.dir / 'intcond_v1'
+    base = runcfg.load(a.base); out = Path(a.out) if a.out else base.dir / 'intcond'
     arms = {}
     for spec in a.arms:
         name, runs = spec.split('=', 1); rs = [runcfg.load(r) for r in runs.split('+')]
@@ -108,16 +108,16 @@ def main():
     if 'base' in arms: raise SystemExit('"base" is reserved')
 
     consol = out / 'consol'; bank = out / 'bank'; consol.mkdir(parents=True, exist_ok=True)
-    worlds = sorted(f for f in os.listdir(base.dir / 'consol_v4') if f.endswith('.pkl'))
+    worlds = sorted(f for f in os.listdir(base.dir / 'consol') if f.endswith('.pkl'))
     changed = {}
     for fn in worlds:
-        b = load(base.dir / 'consol_v4' / fn); parts = [('base', b)]
+        b = load(base.dir / 'consol' / fn); parts = [('base', b)]
         for name, (rs, _) in arms.items():
             for r in rs:
-                d = load(r.dir / 'consol_v4' / fn); parts.append((name, d))
+                d = load(r.dir / 'consol' / fn); parts.append((name, d))
                 changed.setdefault((fn, name), set()).update(fork_changes(b, d))
         dump(stack(parts), consol / fn)
-    subprocess.run([sys.executable, str(Path(__file__).with_name('bank_v1.py')), '--run', a.base, str(consol), str(bank),
+    subprocess.run([sys.executable, str(Path(__file__).with_name('bank.py')), '--run', a.base, str(consol), str(bank),
                     '--binary-only'], check=True, stdout=subprocess.DEVNULL)
 
     rng = np.random.default_rng(a.seed); rows = []; HZ = base.horizons

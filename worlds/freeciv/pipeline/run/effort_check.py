@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""effort_check_v2.py --out DIR [--models a,b] [--dry-run] [--smoke] [--workers N]
+"""effort_check.py --out DIR [--models a,b] [--dry-run] [--smoke] [--workers N]
 
 The reasoning-effort check of Appendix D repeated on the grouped prompts (Jaeho, 20 September 2026): the same 200 bank
 questions as the check of 9 September (elicit_v1's stratified sample, `--sample bank=200`, seed 11), asked in grouped
@@ -8,7 +8,7 @@ block, each prompt sent once) to the same seven models at the next reasoning lev
 exposes a level, a 2,048-token budget for the budget models (LiteLLM's mapping, as in the check of 9 September).
 The low-effort side of the comparison is the main run itself (results/run2_paper), which already holds these questions.
 
-Output: DIR/results.jsonl (one row per model x question, arm t1, the elicit_v2 row layout plus `effort_level`),
+Output: DIR/results.jsonl (one row per model x question, arm t1, the elicit row layout plus `effort_level`),
 DIR/calls.jsonl (one record per prompt), DIR/items.json (the 200 question ids).  Resumable: complete calls are skipped.
 """
 import argparse, collections, json, os, sys, time
@@ -17,7 +17,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import elicit_v2 as ev  # noqa: E402
+import elicit as ev  # noqa: E402
 
 SEVEN = ["anthropic/claude-fable-5", "anthropic/claude-sonnet-5", "qwen/qwen3-235b-a22b", "openai/gpt-5", "anthropic/claude-haiku-4.5",
          "openai/o3", "openai/gpt-5.6-luna"]
@@ -78,7 +78,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--models", default=",".join(SEVEN))
-    ap.add_argument("--models-file", default=str(ev.DATA / "run" / "models_v2.csv"))
+    ap.add_argument("--models-file", default=str(ev.runcfg.models_file(ev.RUN, ev.DATA)))
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--smoke", action="store_true", help="one prompt of the first model only")

@@ -1,16 +1,16 @@
-"""Tests for fbsim_v3/draw/intcond_v1.py: stacking arms onto a base and the per-arm exclusions."""
+"""Tests for pipeline/draw/intcond.py: stacking arms onto a base and the per-arm exclusions."""
 import sys
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'fbsim_v3' / 'draw'))
-import intcond_v1 as ic
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'pipeline' / 'draw'))
+import intcond as ic
 
 
 def consol(tags, treasury_t0=100.0, n_turns=3, civs=('0', '4')):
-    """Minimal consol_v4 world: one metric, fork-turn treasury of civ '4' set to treasury_t0."""
+    """Minimal consol world: one metric, fork-turn treasury of civ '4' set to treasury_t0."""
     n = len(tags)
     tr = np.full((n, n_turns, len(civs)), 50.0)
     tr[:, 0, -1] = treasury_t0

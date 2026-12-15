@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""score_v2.py (run 2, 2026-09-19): score_v1.py with paths relative to this checkout and the arm t1nc for the
-unbatched natural-conditional turn-1 rows, which take precedence as p1 and stand in for a missing t1 row.
+"""score.py — scorer for the draw v1 sets (one rule per set, no per-family special cases), as run 2 used it
+(2026-09-19): turn-1 natural-conditional rows (arm t1nc) take precedence as p1 and stand in for a missing t1 row.
 
-score_v1.py — scorer for the draw v1 sets (one rule per set, no per-family special cases).
+  uv run python score.py RESULTS_DIR [RESULTS_DIR ...] --out DIR [--boot 1000] [--seed 0] [--impute-binary none|P]
 
-  uv run python score_v1.py RESULTS_DIR [RESULTS_DIR ...] --out DIR [--boot 1000] [--seed 0] [--impute-binary none|P]
-
-Reads every results.jsonl under the given dirs (rows from elicit_v1.py; the last row per (model, item, arm) wins),
+Reads every results.jsonl under the given dirs (rows from elicit.py and elicit_natcond.py; the last row per
+(model, item, arm) wins),
 joins on (world, item id) — never on question text — and writes:
   DIR/score_items.csv     one row per (model, set, item, arm) with the per-item scores
   DIR/score_summary.csv   every aggregate (model x set [x horizon | x family | x block]) with bootstrap 95% CIs
@@ -38,7 +37,7 @@ import argparse, csv, glob, json, math, os, sys, collections
 import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); import runcfg
 RUN = runcfg.pop_run()   # --run NAME or FBSIM_RUN: sets from the run folder, --out defaults to <run>/scores/<first results folder's name>
-SETS = os.path.join(runcfg.eval_data(RUN, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')), 'sets', os.environ.get('FBSIM_FREECIV_V3_DRAW', 'draw_v1'))
+SETS = str(runcfg.sets_dir(RUN, runcfg.eval_data(RUN, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))))
 TAU = np.array([.05, .25, .5, .75, .95]); EPS = 1e-3
 
 def load_sets(sets_dir=SETS):

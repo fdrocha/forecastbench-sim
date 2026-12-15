@@ -25,7 +25,7 @@ def main():
     a = ap.parse_args()
     lo, hi = map(int, a.seeds.split('-'))
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    raw = REPO / 'data/freeciv/fbsim_v3/runs' / a.base / 'fleet_state/anchors_raw'
+    raw = REPO / 'data/freeciv/pipeline/runs' / a.base / 'fleet_state/anchors_raw'
     args = {'gold': ['gold', '--turns', str(a.gold_turns)], 'tech': ['tech', '--n', str(a.tech_n)], 'monarchy': ['monarchy']}
     rng = random.Random(a.seed)
     rows, do = [], {t: [] for t in TYPES}

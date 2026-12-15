@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # rp.sh — minimal RunPod REST v2 helper for the fleet scripts, acting on the run in FBSIM_RUN.
 #   rp.sh create NAME FLAVOR VCPU CLOUD [--dc DC] [--volume ID] [--deadman H] [--disk GB] [--start FILE]
-#     (the pod is named fbsim3-<run>-NAME unless NAME already carries that prefix)
+#     (the pod is named fciv-<run>-NAME unless NAME already carries that prefix)
 #   rp.sh list | get ID | addr ID | ssh ID [CMD...] | delete ID | ledger
 # Ledger: $STATE/pods.tsv (created_at, id, name, flavor, vcpu, cloud, dc, cost, status)
 set -euo pipefail

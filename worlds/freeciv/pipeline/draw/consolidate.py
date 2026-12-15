@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""consolidate_v4.py <corpus_root> <out_dir> [--workers N] [--anchors 7001 ...] [--n-main N] [--run NAME]
-(--run or FBSIM_RUN: folders default to the run's raw/ and consol_v4/, --n-main to its FBSIM_N_PLAYERS)
+"""consolidate.py <corpus_root> <out_dir> [--workers N] [--anchors 7001 ...] [--n-main N] [--run NAME]
+(--run or FBSIM_RUN: folders default to the run's raw/ and consol/, --n-main to its FBSIM_N_PLAYERS)
 
 fbsim v3 corpus (2026-09-02 rerun) -> per-world pickles in the mine_v3.py schema, with every
 channel taken from the server savegames (observer-independent):
@@ -197,7 +197,7 @@ def do_world(args):
            'reserved': reserved, 'halfA': halfA, 'halfB': halfB, 'metrics': arrs, 'government': gov,
            'gov_vocab': GOV_VOCAB, 'dstate': dstate, 'state_vocab': STATE_VOCAB, 'events': events,
            'end_turn': end_turn, 'truncated': truncated, 'player_kind_counts': dict(kinds_all),
-           'tech_vector': tech_vec, 'wonder_names': wonder_names, 'events_source': 'savegame_tables_v4', 'wonders_count_source': 'savegame great wonders (genus 0) only',
+           'tech_vector': tech_vec, 'wonder_names': wonder_names, 'events_source': 'savegame_tables', 'wonders_count_source': 'savegame great wonders (genus 0) only',
            'checks': dict(checks), 'unreadable': bad}
     with open(f'{out_dir}/{world}.pkl', 'wb') as fh: pickle.dump(out, fh, protocol=4)
     return world, n_r, int(halfA.sum()), int(halfB.sum()), n_t, int(truncated.sum()), dict(checks), bad
@@ -207,7 +207,7 @@ if __name__ == '__main__':
     RUN = runcfg.pop_run()
     ap = argparse.ArgumentParser()
     ap.add_argument('root', nargs='?' if RUN.dir else None, default=str(RUN.dir / 'raw') if RUN.dir else None)
-    ap.add_argument('out', nargs='?' if RUN.dir else None, default=str(RUN.dir / 'consol_v4') if RUN.dir else None)
+    ap.add_argument('out', nargs='?' if RUN.dir else None, default=str(RUN.dir / 'consol') if RUN.dir else None)
     ap.add_argument('--workers', type=int, default=4); ap.add_argument('--anchors', nargs='*', type=int)
     ap.add_argument('--n-main', type=int, default=RUN.n_players, help='number of main (non-barbarian) players in every world')
     ap.add_argument('--ruleset', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'state', 'ruleset.json'))

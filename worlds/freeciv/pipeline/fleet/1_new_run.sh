@@ -2,7 +2,7 @@
 # 1_new_run.sh RUN --seeds LO-HI [--players 5] [--barbarians DISABLED] [--fork-turn 60] [--horizons H,...]
 #   [--replays N | --rng 5001-6000] [--natcond 0|1] [--flavor cpu3c] [--vcpu 32] [--cloud SECURE] [--arch-flavor cpu3c] [--arch-vcpu 8]
 #   [--volume ID] [--volume-dc DC] [--force] [--base RUN [--do "SPEC ..."] [--unkept]]
-# Step 1: create data/freeciv/fbsim_v3/runs/RUN/ with its run.env, an empty fleet_state/ and shell.sh, which a shell
+# Step 1: create data/freeciv/pipeline/runs/RUN/ with its run.env, an empty fleet_state/ and shell.sh, which a shell
 # sources to export FBSIM_RUN and set the runbook's shorthands (R, S, K, V3, REPO). --flavor/--vcpu/--cloud are the
 # anchor and worker pods, --arch-* the archive pod, --volume/--volume-dc its network volume (default: volume.txt).
 # Replays per anchor = the rng range's size: --replays N is --rng 5001-<5000+N> (default 1,000).
@@ -18,12 +18,12 @@
 # that turn's offsets unless --horizons is given. fleet/derive_do.py derives --do specs from the fork-turn save.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; REPO="$(cd "$HERE/../../../.." && pwd)"
-RUNS="${FBSIM_FREECIV_RUNS:-$REPO/data/freeciv/fbsim_v3/runs}"
+RUNS="${FBSIM_FREECIV_RUNS:-$REPO/data/freeciv/pipeline/runs}"
 RUN="${1:?usage: 1_new_run.sh RUN --seeds LO-HI [options]}"; shift
 [[ "$RUN" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "run name: letters, digits, _ and - only" >&2; exit 2; }
 NP=5 BARB="" FORK=60 HZ="" RNG=5001-6000 NC="" SEEDS="" FORCE=0
 FLAVOR=cpu3c VCPU=32 CLOUD=SECURE AFLAVOR=cpu3c AVCPU=8 VOLID="" VOLDC=""
-VT="$REPO/data/freeciv/fbsim_v3/volume.txt"
+VT="$REPO/data/freeciv/pipeline/volume.txt"
 [ -f "$VT" ] && { VOLID="$(sed -n 's/^ID=//p' "$VT")"; VOLDC="$(sed -n 's/^DC=//p' "$VT")"; }
 BASE="" DO="" UNKEPT=0
 args=("$@"); for i in "${!args[@]}"; do [ "${args[$i]}" = --base ] && BASE="${args[$((i + 1))]:-}"; done
@@ -110,7 +110,7 @@ cat > "$D/shell.sh" <<EOF
 # source this file to work on run $RUN: FBSIM_RUN for the fleet and Python scripts, and the runbook's shorthands.
 export FBSIM_RUN=$RUN
 REPO="$REPO"
-V3="\$REPO/worlds/freeciv/fbsim_v3"
+V3="\$REPO/worlds/freeciv/pipeline"
 R="$D"
 S="\$R/fleet_state"
 K="\$REPO/credentials/freeciv"

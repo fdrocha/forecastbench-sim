@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# pull2.sh ARCHIVE_POD_ID [DEST] [PAR=8] — list wanted files with find ON the archive pod, then pull them with PAR
+# pull.sh ARCHIVE_POD_ID [DEST] [PAR=8] — list wanted files with find ON the archive pod, then pull them with PAR
 # parallel rsync --files-from chunks (MooseFS is latency-bound; 8 streams moved 59k files / 2.4 GB in ~5 min).
 # Wanted, under the run's $VOL: every *_data.json.gz and *_sgtables.json.gz, TRUNCATED markers, anchors (everything),
 # the horizon saves of every fork (HSAVE_TURNS: T60/T61/T90/.../T210/T211 in the paper), queue markers and logs.
 # Incremental (rsync skips existing).
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; ID="${1:?}"; . "$HERE/paths.sh"
-DEST="${2:-$FBSIM_V3_CORPUS/raw}"; PAR="${3:-8}"
+DEST="${2:-$FBSIM_FREECIV_CORPUS/raw}"; PAR="${3:-8}"
 HS=""; for t in $HSAVE_TURNS; do HS="$HS${HS:+ -o} -name \"*_T${t}_*\""; done
 read -r IP PORT <<<"$(bash "$HERE/rp.sh" addr "$ID")"; [ -n "$PORT" ] || { echo "no addr"; exit 1; }
 RSH="ssh -i '$SSHKEY' -p $PORT -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o LogLevel=ERROR"

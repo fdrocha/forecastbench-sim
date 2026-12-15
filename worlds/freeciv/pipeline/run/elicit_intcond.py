@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""elicit_intcond_v1.py --run BASE [--label main] [--models NAME,...] [--workers W] [--limit N] [--reask 1] [--dry-run]
-— ask the interventional-conditional cells (draw_intcond_v1.py) in two turns, one question per conversation.
+"""elicit_intcond.py --run BASE [--label main] [--models NAME,...] [--workers W] [--limit N] [--reask 1] [--dry-run]
+— ask the interventional-conditional cells (draw_intcond.py) in two turns, one question per conversation.
 
-Turn 1 (arm t1ic): question A alone, with the run-1 single-question texts of elicit_natcond_v1.py and the base run's
+Turn 1 (arm t1ic): question A alone, with the run-1 single-question texts of elicit_natcond.py and the base run's
 fork-turn report. Turn 2 (arm t2ic): the model's own turn-1 reply, then the cell's intervention and A again. Rows go
-to <run>/evals/LABEL/intcond/results.jsonl (under FBSIM_FREECIV_V3_DATA when set); rerunning resumes. --dry-run prints the call counts and writes
+to <run>/evals/LABEL/intcond/results.jsonl (under FBSIM_FREECIV_DATA when set); rerunning resumes. --dry-run prints the call counts and writes
 PREFLIGHT_intcond.md (one example conversation per arm) without sending anything. --models defaults to every model
-in <run>/run/models_v2.csv. Needs OPENROUTER_API_KEY (credentials/.env)."""
+in <run>/run/models.csv. Needs OPENROUTER_API_KEY (credentials/.env)."""
 import argparse
 import json
 import os
@@ -17,18 +17,19 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from elicit_natcond_v1 import (
+from elicit_natcond import (
     DATA,
     RUN,
     call,
     load_models,
     make_prompt,
     parse_prob,
+    runcfg,
     spent,
     user_content,
 )
 
-SETS = DATA / 'sets' / 'intcond_v1'
+SETS = DATA / 'sets' / 'intcond'
 lock = threading.Lock()
 
 
@@ -58,7 +59,7 @@ def preflight(path, t1, t2):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--label', default='main'); ap.add_argument('--models', default='')
-    ap.add_argument('--models-file', default=str(DATA / 'run' / 'models_v2.csv'))
+    ap.add_argument('--models-file', default=str(runcfg.models_file(RUN, DATA)))
     ap.add_argument('--workers', type=int, default=0); ap.add_argument('--limit', type=int, default=0)
     ap.add_argument('--reask', type=int, default=1); ap.add_argument('--dry-run', action='store_true')
     ap.add_argument('--only-items', help='JSON list of items (turn-1 qids, turn-2 "qid|arm") to send; nothing else is sent')
@@ -75,10 +76,10 @@ def main():
     out.mkdir(parents=True, exist_ok=True); preflight(out / 'PREFLIGHT_intcond.md', t1, t2)
     print(f'example prompts in {out / "PREFLIGHT_intcond.md"}')
     if a.dry_run: return
-    import elicit_v2
+    import elicit
     from fbsim_core.local import load_env
-    load_env(); elicit_v2.KEY = os.environ.get('OPENROUTER_API_KEY')
-    if not elicit_v2.KEY: sys.exit('OPENROUTER_API_KEY missing (export it or put it in credentials/.env)')
+    load_env(); elicit.KEY = os.environ.get('OPENROUTER_API_KEY')
+    if not elicit.KEY: sys.exit('OPENROUTER_API_KEY missing (export it or put it in credentials/.env)')
     ck = out / 'results.jsonl'; done = {}
     if ck.exists():
         for line in open(ck):
@@ -107,7 +108,7 @@ def main():
                 r = call(model, msgs)
                 value, pmode = parse_prob(r['text'])
                 row = dict(model=mid, item=job['item'], arm=arm, kind='bin', world=job['world'], value=value, parse_mode=pmode,
-                           attempts=attempt + 1, ts=time.time(), source='intcond_v1', **extra,
+                           attempts=attempt + 1, ts=time.time(), source='intcond', **extra,
                            **{k: v for k, v in r.items() if k != 'usage_raw'})
                 if value is not None or r.get('error'): break
             emit(row)

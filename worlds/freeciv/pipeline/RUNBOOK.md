@@ -1,7 +1,7 @@
 # FreeCiv v3 runbook: one eval run, end to end
 
-A run is done with nine numbered scripts in `worlds/freeciv/fbsim_v3/fleet/`, one per step. Code paths are relative
-to `worlds/freeciv/fbsim_v3/` unless they start with `data/` or `credentials/`, the repository-root symlinks to the
+A run is done with nine numbered scripts in `worlds/freeciv/pipeline/fleet/`, one per step. Code paths are relative
+to `worlds/freeciv/pipeline/` unless they start with `data/` or `credentials/`, the repository-root symlinks to the
 local data and credentials folders (`scripts/setup_worktree.sh`).
 
 ## 1. Runs
@@ -11,7 +11,7 @@ natural conditionals, and the pod machines and network volume it uses. Each run 
 about it:
 
 ```
-data/freeciv/fbsim_v3/
+data/freeciv/pipeline/
   volume.txt                     default network volume for new runs (ID, data center)
   runs/<run>/                    also reachable as fleet/runs/<run>/
     run.env                      the configuration and creation commit (1_new_run.sh writes it; shipped to every pod)
@@ -19,23 +19,23 @@ data/freeciv/fbsim_v3/
     RUN.md                       optional hand-written notes (keep rule, costs, problems)
     fleet_state/                 pods.tsv ledger, archive_pods.txt, queue/, anchors_raw/, anchors/, ANCHORS.txt,
                                  anchor_qc.txt, bundle/, bringup and launch logs
-    raw/                         pulled from /vol/fbsim_v3/<run>/ on the archive volume
-    archive_counts.txt  corpus_qc.txt  consol_v4/  consol_v4_SUMMARY.json
-    bank_v1/
-    sets/draw_v1/                question sets with criteria and continuous_norm_constants.json
+    raw/                         pulled from /vol/freeciv/<run>/ on the archive volume
+    archive_counts.txt  corpus_qc.txt  consol/  consol_SUMMARY.json
+    bank/
+    sets/draw/                question sets with criteria and continuous_norm_constants.json
     reports/seed<N>/turn_<FFF>_report.txt
-    run/models_v2.csv            model panel (+ models_v2.source.txt)
-    evals/<label>/               results.jsonl, calls.jsonl, spend_session.json, PREFLIGHT_v2.md (+ natcond/)
+    run/models.csv            model panel (+ models.source.txt)
+    evals/<label>/               results.jsonl, calls.jsonl, spend_session.json, PREFLIGHT.md (+ natcond/)
     scores/<label>/              score_items.csv, score_summary.csv, SCORES.md
 ```
 
-Within a run, pods are named `fbsim3-<run>-<name>`, workers archive to `/vol/fbsim_v3/<run>/<pod name>/`, and every
+Within a run, pods are named `fciv-<run>-<name>`, workers archive to `/vol/freeciv/<run>/<pod name>/`, and every
 script reads the fork turn, horizons, player count, barbarians and natcond flag from `run.env`. Runs never see each
 other's pods, queues or archive folders.
 
 Existing runs, all with 1 player and the fork at turn 60:
 - `p1_t60_pilot` (October 27, 2026: anchors 9101–9104 × 100 replays). It predates run folders, so its archive folders
-  are `/vol/fbsim_v3/fbsim3-{anchors,w01}/`, not under `/vol/fbsim_v3/p1_t60_pilot/`.
+  are `/vol/freeciv/fciv-{anchors,w01}/`, not under `/vol/freeciv/p1_t60_pilot/`.
 - `p1_pilot2` (October 28, 2026: anchors 9201–9203 × 10 replays), a smoke test of steps 1–6.
 - `p1_t60` (October 29–30, 2026: anchors 9301–9308 × 1,000 replays), steps 1–9; its `RUN.md` has the details.
 
@@ -52,7 +52,7 @@ Existing runs, all with 1 player and the fork at turn 60:
 Run every step from `fleet/`:
 
 ```bash
-cd worlds/freeciv/fbsim_v3/fleet          # from the repository root
+cd worlds/freeciv/pipeline/fleet          # from the repository root
 ```
 
 Every script takes the run name as its first argument and selects the run itself, so nothing needs to be exported. It
@@ -76,7 +76,7 @@ sending paid API calls, a script asks y/N.
 | `--natcond` | 1 with two or more players, else 0 |
 | `--flavor`, `--vcpu`, `--cloud` | `cpu3c`, 32, `SECURE` (anchor and worker pods) |
 | `--arch-flavor`, `--arch-vcpu` | `cpu3c`, 8 (archive pod) |
-| `--volume`, `--volume-dc` | from `data/freeciv/fbsim_v3/volume.txt` |
+| `--volume`, `--volume-dc` | from `data/freeciv/pipeline/volume.txt` |
 | `--force` | create the run even if the checkout is dirty |
 
 It refuses a checkout with uncommitted or untracked changes unless you pass `--force`. Pods get the working tree, and
@@ -91,7 +91,7 @@ Writes `runs/<run>/run.env`, `shell.sh` and an empty `fleet_state/`.
 ./2_anchors.sh p2_t60                 # every seed in FBSIM_SEEDS; or name some: ./2_anchors.sh p2_t60 9201 9202
 ```
 
-1. Creates (or reuses) the pod `fbsim3-<run>-anchors` and brings it up. The bundle is built from your working tree;
+1. Creates (or reuses) the pod `fciv-<run>-anchors` and brings it up. The bundle is built from your working tree;
    `run.env` goes to `/workspace/fleet/run.env`.
 2. Plays the anchors, as many at once as the pod has civservers (the bringup log reports the count). Each game runs to
    fork turn + 1. Prints `done / running / failed / waiting` every minute and starts the next seeds as slots free up.
@@ -119,9 +119,9 @@ while that pod is live. Refused once the replay queue exists.
 ./4_start_fleet.sh p2_t60 25 [--deadman 48] [--max-retries 5]
 ```
 
-1. Archive pod `fbsim3-<run>-arch` on the run's network volume. Prepares it (archive key, `/vol/fbsim_v3/<run>/`) and
+1. Archive pod `fciv-<run>-arch` on the run's network volume. Prepares it (archive key, `/vol/freeciv/<run>/`) and
    copies `anchors_raw/` there, where `finalize.sh` later finds the ruleset.
-2. Workers `fbsim3-<run>-w01` … `wNN`. Each deletes itself after `--deadman` hours whatever its state (default 48), so
+2. Workers `fciv-<run>-w01` … `wNN`. Each deletes itself after `--deadman` hours whatever its state (default 48), so
    choose that above the expected run time.
 3. Deals the queue: kept anchors × `FBSIM_RNG`, in proportion to vCPUs, into `fleet_state/queue/<pod>/todo/`.
 4. Brings the workers up in parallel (logs: `fleet_state/bringup_<pod>.log`). A worker whose ssh does not answer within
@@ -134,7 +134,7 @@ while that pod is live. Refused once the replay queue exists.
 To replace an anchor after the fleet is gone (`switch_anchor.sh` needs live workers): move its folder from
 `fleet_state/anchors/` to `fleet_state/anchors_dropped/`, copy the spare's fork-turn save from `anchors_raw/` into
 `anchors/seed<NEW>/savegames/`, move `fleet_state/queue/` aside, and start a top-up fleet with
-`./4_start_fleet.sh RUN N --anchors NEW --name wb` (workers `fbsim3-<run>-wb01..`, so their archive folders stay apart
+`./4_start_fleet.sh RUN N --anchors NEW --name wb` (workers `fciv-<run>-wb01..`, so their archive folders stay apart
 from the first fleet's). Then steps 5 and 6 as usual; consolidation takes only the kept anchors.
 
 ### Step 5: wait, finish, delete
@@ -158,21 +158,21 @@ replay short. To keep a worker up (say, to rerun something on it by hand), add i
 
 Runs `finalize.sh`:
 1. per-anchor counts on the archive, into `archive_counts.txt`;
-2. pulls `/vol/fbsim_v3/<run>/` into `raw/`: anchors, queues, logs, data files, tables, `TRUNCATED` markers, and fork
+2. pulls `/vol/freeciv/<run>/` into `raw/`: anchors, queues, logs, data files, tables, `TRUNCATED` markers, and fork
    saves at the fork turn, fork + 1, each horizon and end + 1;
 3. corpus QC into `corpus_qc.txt`;
-4. consolidation into `consol_v4/` and `consol_v4_SUMMARY.json`.
+4. consolidation into `consol/` and `consol_SUMMARY.json`.
 
 Then it prints replays per anchor and asks to delete the archive pod. The volume keeps its copy.
 
 ### Step 7: question sets and reports
 
 ```bash
-./7_make_sets.sh p2_t60 --models-csv PATH/TO/models_v2.csv
+./7_make_sets.sh p2_t60 --models-csv PATH/TO/models.csv
 ```
 
-Runs `bank_v1.py`, `draw_v1.py`, `criteria_v1.py`, `norm_constants_v1.py` and `regen_reports.py` on the run, and copies
-the model panel to `run/models_v2.csv`, recording where it came from in `run/models_v2.source.txt`. Refuses to redraw
+Runs `bank.py`, `draw.py`, `criteria.py`, `norm_constants.py` and `regen_reports.py` on the run, and copies
+the model panel to `run/models.csv`, recording where it came from in `run/models.source.txt`. Refuses to redraw
 once `evals/` has results. Read every report in `reports/` before eliciting.
 
 Two draw rules differ from the paper's for a run, so that the mid-range bank spreads evenly over q. The bank's cells
@@ -183,10 +183,10 @@ the bank from 276 questions, mostly at low q, to 676.
 ### Step 8: elicit
 
 ```bash
-./8_elicit.sh p2_t60 main [--models "Name A,Name B"] [other elicit_v2.py options]
+./8_elicit.sh p2_t60 main [--models "Name A,Name B"] [other elicit.py options]
 ```
 
-1. A dry run prints the call counts and writes the example prompts to `evals/<label>/PREFLIGHT_v2.md`.
+1. A dry run prints the call counts and writes the example prompts to `evals/<label>/PREFLIGHT.md`.
 2. Asks before sending anything to OpenRouter.
 3. Then elicits the bank, tails, mirrors and continuous sets into `evals/<label>/`. With natcond, it also elicits the
    unbatched natural conditionals into `evals/<label>/natcond/`.
@@ -228,19 +228,19 @@ uv run python assign_do.py p5_t60_ic 9401-9410 runs/p5_t60_ic/assign --seed 2026
 ./1_new_run.sh p5_t60_ic_tech --base p5_t60_ic --seeds 9401-9410 --do "$(cat runs/p5_t60_ic/assign/do_tech.txt)"
 ```
 
-The arms take the baseline run as their base (not the run it came from), which `check_do.py` and `intcond_v1.py`
+The arms take the baseline run as their base (not the run it came from), which `check_do.py` and `intcond.py`
 compare them with.
 
 After step 6, check from `draw/` that every replay starts from its edit, then compare the arms with the base:
 
 ```bash
 uv run python check_do.py p5_t60 p5_t60_do_gold2 p5_t60_do_mon2     # exit 1 if any world's fork turn is off
-uv run python intcond_v1.py p5_t60 gold=p5_t60_do_gold+p5_t60_do_gold2 mon=p5_t60_do_mon
+uv run python intcond.py p5_t60 gold=p5_t60_do_gold+p5_t60_do_gold2 mon=p5_t60_do_mon
 ```
 
 It stacks each arm (`+` joins runs of the same edit) onto the base and builds one bank on the stack. It prints
 |P(A | do X) − P(A)| per arm and horizon, for the edited civs and the others, next to a base-vs-base placebo of the
-same size. It writes `intcond_v1/deltas.jsonl` in the base run. Some questions misresolve under an arm, and the
+same size. It writes `intcond/deltas.jsonl` in the base run. Some questions misresolve under an arm, and the
 comparison drops them for that arm only:
 
 - discovery questions about a granted tech, because a grant is not a discovery event;
@@ -252,16 +252,16 @@ questions. The intcond draw drops those questions for the civ an arm switches to
 
 #### Interventional-conditional questions
 
-With one run per arm type (`gold`, `tech`, `mon`), each editing one civ per anchor, run `intcond_v1.py` and then
+With one run per arm type (`gold`, `tech`, `mon`), each editing one civ per anchor, run `intcond.py` and then
 draw the cells from its stacked bank, from `draw/`:
 
 ```bash
-uv run python intcond_v1.py p5_t60_ic gold=p5_t60_ic_gold tech=p5_t60_ic_tech mon=p5_t60_ic_mon
-uv run python draw_intcond_v1.py p5_t60_ic gold=p5_t60_ic_gold tech=p5_t60_ic_tech mon=p5_t60_ic_mon
+uv run python intcond.py p5_t60_ic gold=p5_t60_ic_gold tech=p5_t60_ic_tech mon=p5_t60_ic_mon
+uv run python draw_intcond.py p5_t60_ic gold=p5_t60_ic_gold tech=p5_t60_ic_tech mon=p5_t60_ic_mon
 uv run python regen_reports.py --run p5_t60_ic        # the fork-turn reports turn 1 shows
 ```
 
-The draw writes `sets/intcond_v1/intcond_400.json` (cells) and `intcond_turn1.json` (questions, with criteria) in the
+The draw writes `sets/intcond/intcond_400.json` (cells) and `intcond_turn1.json` (questions, with criteria) in the
 base run. It stratifies by anchor × arm, 9 questions about the edited civ and 4 about the others in each, plus 10
 extra "other" cells, families taking turns. A question appears in at most two cells. Admissible: the first horizon,
 0.05 < P(A) ≤ 0.95, 0.02 < P(A | do X) < 0.98, and not misresolving under the arm. Effect sizes are printed after the
@@ -271,28 +271,28 @@ Before drawing, read `check_do.py`'s "still in <government> at turn F+1" lines: 
 government undone a turn later) makes that stratum meaningless. Leave such strata out with `--drop ARM:WORLD,...`
 (e.g. `--drop mon:seed9402,mon:seed9408`); their quota goes to the same arm's other anchors.
 
-Then elicit from `run/`. Turn 1 asks A alone with the single-question texts of `elicit_natcond_v1.py`; turn 2 adds
+Then elicit from `run/`. Turn 1 asks A alone with the single-question texts of `elicit_natcond.py`; turn 2 adds
 the intervention and asks A again:
 
 ```bash
-uv run python elicit_intcond_v1.py --run p5_t60_ic --dry-run     # call counts, PREFLIGHT_intcond.md
-uv run python elicit_intcond_v1.py --run p5_t60_ic               # rows in evals/main/intcond/results.jsonl
+uv run python elicit_intcond.py --run p5_t60_ic --dry-run     # call counts, PREFLIGHT_intcond.md
+uv run python elicit_intcond.py --run p5_t60_ic               # rows in evals/main/intcond/results.jsonl
 ```
 
-The panel is `run/models_v2.csv` in the base run. Rerunning resumes. `--only-items FILE` (a JSON list of turn-1 qids
+The panel is `run/models.csv` in the base run. Rerunning resumes. `--only-items FILE` (a JSON list of turn-1 qids
 and turn-2 `qid|arm` items) sends only those, e.g. to finish calls a stopped process cut off without resending
 others.
 
 A provider may reject some prompts outright (OpenAI's reasoning models return `400 Invalid prompt: your prompt was
 flagged…` for harmless prompts; resending the same prompt to the same provider usually fails again). To ask the
-rejected cells through another host of the same model, copy the model's row from `run/models_v2.csv` into a new
+rejected cells through another host of the same model, copy the model's row from `run/models.csv` into a new
 file with `endpoint` set to that host (e.g. `azure`) and `ignore` cleared, and rerun with `--models-file` that file:
 only the cells without a parsed answer are sent. Every row records the `provider` that served it.
 
 Score from `run/`:
 
 ```bash
-uv run python score_intcond_v1.py --run p5_t60_ic     # scores/main/intcond/: score_cells.csv, score_models.csv, SCORES.md
+uv run python score_intcond.py --run p5_t60_ic     # scores/main/intcond/: score_cells.csv, score_models.csv, SCORES.md
 ```
 
 Per (model, cell) answered at both turns: `excess_t2 = (p2 − P(A|do X))²` (headline), `stay = (p1 − P(A|do X))²`,
@@ -330,4 +330,4 @@ answers scored as 0.5) and take explicit folders. Their outputs then match the c
 - **Time per replay.** Measure it in that smoke. Each replay still plays 150 turns, but later turns are likely slower.
 - **Step scripts on RunPod.** All nine steps ran for the T60 one-player run `p1_t60` (8 anchors × 1,000 replays,
   16 workers, October 29–30, 2026), after a smoke test of steps 1–6 with `p1_pilot2`. Step 7 needs enough replays per
-  anchor: with 10, no question can reach the tails (q ≤ 5%) or mirrors sets, and `draw_v1.py` fails.
+  anchor: with 10, no question can reach the tails (q ≤ 5%) or mirrors sets, and `draw.py` fails.

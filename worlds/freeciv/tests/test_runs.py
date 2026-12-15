@@ -8,7 +8,7 @@ import sys
 
 import pytest
 
-V3 = Path(__file__).resolve().parents[1] / "fbsim_v3"
+PIPELINE = Path(__file__).resolve().parents[1] / "pipeline"
 
 
 def module(path, name):
@@ -21,7 +21,7 @@ def module(path, name):
 
 def test_paper_defaults_and_run_reports(tmp_path, monkeypatch):
     monkeypatch.delenv("FBSIM_RUN", raising=False)
-    cfg = module(V3 / "runcfg.py", "test_runcfg")
+    cfg = module(PIPELINE / "runcfg.py", "test_runcfg")
     default = cfg.load()
     assert (default.n_players, default.fork_turn, default.horizons) == (5, 60, (90, 120, 150, 180, 210))
     assert cfg.background(cfg.PAPER_BACKGROUND, default) == cfg.PAPER_BACKGROUND
@@ -39,8 +39,8 @@ def test_paper_defaults_and_run_reports(tmp_path, monkeypatch):
 
 def test_unparsed_scores_keep_parse_denominator(monkeypatch):
     monkeypatch.delenv("FBSIM_RUN", raising=False)
-    monkeypatch.setattr(sys, "argv", ["score_v2.py"])
-    scorer = module(V3 / "run/score_v2.py", "test_run_scorer")
+    monkeypatch.setattr(sys, "argv", ["score.py"])
+    scorer = module(PIPELINE / "run/score.py", "test_run_scorer")
     items = {i: dict(set="bank", qAll=0.2, world="invented", family="invented", T=90) for i in ("a", "b")}
     forecasts = {("model", "a", "t1"): {"value": 0.2}, ("model", "b", "t1"): {"value": None}}
     rows = scorer.score_items(forecasts, items, {}, [], None)
@@ -55,7 +55,7 @@ def test_unparsed_scores_keep_parse_denominator(monkeypatch):
 def test_bringup_propagates_setup_failure(tmp_path, setup_rc, expected):
     fleet = tmp_path / "fleet"
     fleet.mkdir()
-    shutil.copyfile(V3 / "fleet/bringup.sh", fleet / "bringup.sh")
+    shutil.copyfile(PIPELINE / "fleet/bringup.sh", fleet / "bringup.sh")
     (fleet / "paths.sh").write_text('STATE="$HERE/state"\nBUNDLE="$HERE/bundle"\nSSHKEY="$HERE/key"\nARCHKEY="$HERE/absent"\nRUNDIR="$HERE/run"\nFBSIM_FORK_TURN=60\n')
     (fleet / "rp.sh").write_text("echo 'invented-host 22'\n")
     for directory in ("state", "bundle", "run"):
@@ -77,9 +77,9 @@ def test_bringup_propagates_setup_failure(tmp_path, setup_rc, expected):
 
 def test_make_sets_resolves_model_file_before_changing_directory(tmp_path):
     fleet, draw, caller, run, fakebin = [tmp_path / n for n in ("fleet", "draw", "caller", "run", "bin")]
-    for path in (fleet, draw, caller, run / "consol_v4", fakebin):
+    for path in (fleet, draw, caller, run / "consol", fakebin):
         path.mkdir(parents=True)
-    shutil.copyfile(V3 / "fleet/7_make_sets.sh", fleet / "7_make_sets.sh")
+    shutil.copyfile(PIPELINE / "fleet/7_make_sets.sh", fleet / "7_make_sets.sh")
     (fleet / "steps_lib.sh").write_text('step_init() { R="$TEST_RUN_ROOT"; FBSIM_FORK_TURN=60; FBSIM_RUN=invented; cd "$HERE"; }\nsay() { :; }\ndie() { echo "$*" >&2; exit 1; }\n')
     uv = fakebin / "uv"
     uv.write_text("#!/bin/bash\nexit 0\n")
@@ -89,4 +89,4 @@ def test_make_sets_resolves_model_file_before_changing_directory(tmp_path):
     env = dict(os.environ, PATH=f"{fakebin}:{os.environ['PATH']}", TEST_RUN_ROOT=str(run))
     result = subprocess.run(["bash", str(fleet / "7_make_sets.sh"), "invented", "--models-csv", "models.csv"], cwd=caller, env=env, capture_output=True, text=True, timeout=10)
     assert result.returncode == 0, result.stdout + result.stderr
-    assert (run / "run/models_v2.csv").read_text() == contents
+    assert (run / "run/models.csv").read_text() == contents

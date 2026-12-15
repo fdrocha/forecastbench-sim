@@ -1,11 +1,11 @@
-"""Tests for fbsim_v3/draw/draw_intcond_v1.py: the intervention texts of turn 2."""
+"""Tests for pipeline/draw/draw_intcond.py: the intervention texts of turn 2."""
 import sys
 from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'fbsim_v3' / 'draw'))
-import draw_intcond_v1 as d
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'pipeline' / 'draw'))
+import draw_intcond as d
 
 TV = ['A_NONE', 'Alphabet', 'Writing', 'Ceremonial Burial', 'Monarchy', 'Currency']
 

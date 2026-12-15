@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""draw_intcond_v1.py BASE ARM=RUN ... [--n 400] [--treated 9] [--other 4] [--seed 2026] [--out DIR] — draw the
-interventional-conditional cells (question A, intervention X) from intcond_v1.py's stacked bank (run it first with
+"""draw_intcond.py BASE ARM=RUN ... [--n 400] [--treated 9] [--other 4] [--seed 2026] [--out DIR] — draw the
+interventional-conditional cells (question A, intervention X) from intcond.py's stacked bank (run it first with
 the same arguments).
 
 Strata: anchor x arm. Each takes --treated questions about the civ the arm edits (pair questions count when either
@@ -8,12 +8,12 @@ civ is the edited one) and --other about the rest; the cells left to reach --n g
 chosen strata. Inside a stratum, families take turns (shuffled order) and questions are random within a family, at
 most one per (subject, family, metric). A question may appear in at most two cells (two arms of its anchor).
 Admissible: first horizon only, 0.05 < P(A) <= 0.95 on the base, 0.02 < P(A | do X) < 0.98, not misresolving under
-the arm (intcond_v1.excluded(), plus government-change counts about the civ an arm switches to Monarchy). Never
+the arm (intcond.excluded(), plus government-change counts about the civ an arm switches to Monarchy). Never
 selected on |P(A | do X) - P(A)|. Shortfalls are refilled from the same arm's other anchors.
 --drop ARM:WORLD,... leaves strata out (an edit that did not take, e.g. mon:seed9402) and gives their quota to the
 same arm's other anchors.
-Writes OUT/intcond_turn1.json (the distinct questions A, for criteria_v1.py and turn 1) and OUT/intcond_400.json (the
-cells, with the turn-2 text); default OUT: the base run's sets/intcond_v1/."""
+Writes OUT/intcond_turn1.json (the distinct questions A, for criteria.py and turn 1) and OUT/intcond_400.json (the
+cells, with the turn-2 text); default OUT: the base run's sets/intcond/."""
 import argparse
 import collections
 import json
@@ -28,7 +28,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import runcfg
-from intcond_v1 import MID, excluded, fork_changes, load, parse_do
+from intcond import MID, excluded, fork_changes, load, parse_do
 
 ARM_TYPES = {'gold', 'tech', 'mon'}
 NUM = {1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven'}
@@ -67,11 +67,11 @@ def main():
     ap.add_argument('base'); ap.add_argument('arms', nargs='+', metavar='ARM=RUN')
     ap.add_argument('--n', type=int, default=400); ap.add_argument('--treated', type=int, default=9)
     ap.add_argument('--other', type=int, default=4); ap.add_argument('--seed', type=int, default=2026)
-    ap.add_argument('--ic-dir', help="intcond_v1.py's output (default: the base run's intcond_v1/)"); ap.add_argument('--out')
+    ap.add_argument('--ic-dir', help="intcond.py's output (default: the base run's intcond/)"); ap.add_argument('--out')
     ap.add_argument('--drop', default='', help='ARM:WORLD,... strata left out (their quota goes to the arm\'s other anchors)')
     a = ap.parse_args()
-    base = runcfg.load(a.base); ic = Path(a.ic_dir) if a.ic_dir else base.dir / 'intcond_v1'
-    out = Path(a.out) if a.out else base.dir / 'sets' / 'intcond_v1'
+    base = runcfg.load(a.base); ic = Path(a.ic_dir) if a.ic_dir else base.dir / 'intcond'
+    out = Path(a.out) if a.out else base.dir / 'sets' / 'intcond'
     T0, F = base.horizons[0], base.fork_turn
     arms = {}
     for spec in a.arms:
@@ -84,19 +84,19 @@ def main():
 
     cands = collections.defaultdict(lambda: {'treated': [], 'other': []})   # (world, arm) -> who -> [cell]
     worlds = sorted(f[:-4] for f in os.listdir(ic / 'bank') if f.endswith('.pkl'))
-    if not worlds: raise SystemExit(f'no bank in {ic}/bank: run intcond_v1.py first')
+    if not worlds: raise SystemExit(f'no bank in {ic}/bank: run intcond.py first')
     questions = {}
     for w in worlds:
         c = load(ic / 'consol' / f'{w}.pkl'); bk = load(ic / 'bank' / f'{w}.pkl'); bins = bk['bin']
         Y = bk['Y'].astype(float); arm_of = np.array([t.split(':', 1)[0] for t in c['tags']])
         bcols = np.where(arm_of == 'base')[0]; pA = Y[:, bcols].mean(1)
-        b0 = load(base.dir / 'consol_v4' / f'{w}.pkl')
+        b0 = load(base.dir / 'consol' / f'{w}.pkl')
         for name, (run, do_env) in arms.items():
             do = parse_do(do_env, w); treated = {p for _, p, _ in do}
             if len(treated) != 1: raise SystemExit(f'{w} {name}: expected one edited civ, got {treated}')
             (civ,) = treated
             granted = {(p, c['tech_vector'][int(v)]) for k, p, v in do if k == 'tech'}
-            drop = excluded(bins, granted, fork_changes(b0, load(run.dir / 'consol_v4' / f'{w}.pkl')))
+            drop = excluded(bins, granted, fork_changes(b0, load(run.dir / 'consol' / f'{w}.pkl')))
             if name == 'mon':
                 drop |= np.array([q['family'] == 'S4_gov_change_count' and civ in q['subj'] for q in bins])
             cols = np.where(arm_of == name)[0]; pD = Y[:, cols].mean(1)
@@ -160,7 +160,7 @@ def main():
     turn1 = [questions[q] for q in sorted({x['qid'] for x in cells})]
     json.dump(turn1, open(out / 'intcond_turn1.json', 'w'), indent=0)
     json.dump(cells, open(out / 'intcond_400.json', 'w'), indent=0)
-    subprocess.run([sys.executable, str(HERE / 'criteria_v1.py'), '--run', a.base, str(out), str(ic / 'bank')], check=True)
+    subprocess.run([sys.executable, str(HERE / 'criteria.py'), '--run', a.base, str(out), str(ic / 'bank')], check=True)
     crit = {q['id']: q['criteria'] for q in json.load(open(out / 'intcond_turn1.json'))}
     for x in cells: x['criteria'] = crit[x['qid']]
     json.dump(cells, open(out / 'intcond_400.json', 'w'), indent=0)

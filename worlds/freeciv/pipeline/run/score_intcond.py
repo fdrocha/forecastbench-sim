@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""score_intcond_v1.py --run BASE [--label main] [--boot 2000] [--min-coverage 0.9] — score the
-interventional-conditional answers (elicit_intcond_v1.py) against the draw (draw_intcond_v1.py).
+"""score_intcond.py --run BASE [--label main] [--boot 2000] [--min-coverage 0.9] — score the
+interventional-conditional answers (elicit_intcond.py) against the draw (draw_intcond.py).
 
-Per (model, cell) answered at both turns, with q = P(A) and q_do = P(A | do X) over the replays, as score_v2.py
+Per (model, cell) answered at both turns, with q = P(A) and q_do = P(A | do X) over the replays, as score.py
 scores natural conditionals: excess_t2 = (p2 - q_do)^2 (headline), stay = (p1 - q_do)^2 (not updating),
 gain = stay - excess_t2, move = p2 - p1 against target = q_do - q, excess_t1 = (p1 - q)^2.
 Baselines per cell: true_pa = (q - q_do)^2 (the true P(A), ignoring X) and independence = (rate - q_do)^2, rate
@@ -82,7 +82,7 @@ def main():
     ap.add_argument('--boot', type=int, default=2000); ap.add_argument('--min-coverage', type=float, default=0.9)
     ap.add_argument('--seed', type=int, default=0)
     a = ap.parse_args()
-    R = runcfg.load(a.run); sets = R.dir / 'sets' / 'intcond_v1'
+    R = runcfg.load(a.run); sets = R.dir / 'sets' / 'intcond'
     cells = json.load(open(sets / 'intcond_400.json'))
     turn1 = {q['id']: q for q in json.load(open(sets / 'intcond_turn1.json'))}
     for c in cells: c['_q'] = turn1[c['qid']]
@@ -95,8 +95,8 @@ def main():
 
     # baselines, per cell
     pool = []
-    for f in sorted((R.dir / 'intcond_v1' / 'bank').glob('*.pkl')):
-        bk = pickle.load(open(f, 'rb')); cs = pickle.load(open(R.dir / 'intcond_v1' / 'consol' / f.name, 'rb'))
+    for f in sorted((R.dir / 'intcond' / 'bank').glob('*.pkl')):
+        bk = pickle.load(open(f, 'rb')); cs = pickle.load(open(R.dir / 'intcond' / 'consol' / f.name, 'rb'))
         base = np.array([t.split(':', 1)[0] == 'base' for t in cs['tags']])
         qs = bk['Y'][:, base].mean(1)
         pool += [dict(q, q=float(qs[k])) for k, q in enumerate(bk['bin']) if q['T'] == R.horizons[0]]
