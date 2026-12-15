@@ -31,7 +31,8 @@ def check_prompts(data: Path) -> list[str]:
     jobs, _ = elicit.build_batches("bank,tails,mirrors,continuous", 50, "grouped", 20)
     bad = []
     for d in sorted((data / BATCHED).iterdir()):
-        calls = [json.loads(line) for line in gzip.open(d / "calls.jsonl.gz", "rt")]
+        with gzip.open(d / "calls.jsonl.gz", "rt") as f:
+            calls = [json.loads(line) for line in f]
         model = calls[0]["model"]
         want = {f"t1:{b['id']}": [{"role": "user", "content": elicit.user_content(b["prefix"], b["tail"], model)}]
                 for b in jobs["t1"]}
@@ -51,7 +52,11 @@ def check_scores(data: Path) -> list[str]:
                         "--out", tmp, "--boot", "1000", "--seed", "0"], env=env, check=True, stdout=subprocess.DEVNULL)
         for name in ("SCORES.md", "score_summary.csv", "score_items.csv"):
             ref = data / SCORES / name
-            ref_bytes = gzip.open(f"{ref}.gz").read() if name.endswith("items.csv") else ref.read_bytes()
+            if name.endswith("items.csv"):
+                with gzip.open(f"{ref}.gz") as f:
+                    ref_bytes = f.read()
+            else:
+                ref_bytes = ref.read_bytes()
             if (Path(tmp) / name).read_bytes() != ref_bytes:
                 bad.append(f"{name} differs from {ref}")
     print(f"scores: {3 - len(bad)} of 3 files identical")
