@@ -15,7 +15,7 @@ data/freeciv/pipeline/
   volume.txt                     default network volume for new runs (ID, data center)
   runs/<run>/                    also reachable as fleet/runs/<run>/
     run.env                      the configuration and creation commit (1_new_run.sh writes it; shipped to every pod)
-    shell.sh                     source it for manual commands: exports FBSIM_RUN, sets R, S, K, V3, REPO
+    shell.sh                     source it for manual commands: exports FBSIM_RUN, sets R, S, K, P (the pipeline code), REPO
     RUN.md                       optional hand-written notes (keep rule, costs, problems)
     fleet_state/                 pods.tsv ledger, archive_pods.txt, queue/, anchors_raw/, anchors/, ANCHORS.txt,
                                  anchor_qc.txt, bundle/, bringup and launch logs

@@ -110,7 +110,7 @@ cat > "$D/shell.sh" <<EOF
 # source this file to work on run $RUN: FBSIM_RUN for the fleet and Python scripts, and the runbook's shorthands.
 export FBSIM_RUN=$RUN
 REPO="$REPO"
-V3="\$REPO/worlds/freeciv/pipeline"
+P="\$REPO/worlds/freeciv/pipeline"
 R="$D"
 S="\$R/fleet_state"
 K="\$REPO/credentials/freeciv"
