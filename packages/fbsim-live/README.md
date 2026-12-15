@@ -89,7 +89,10 @@ needs a Dockerfile in `docker/` and an entry in `admin.IMAGES`.
   `bank/<world_id>/world_params.json` per world and the trunk ledgers `trunks/<trunk_id>.json`, then writes
   `rounds/<D>/manifests/list-worlds.json`. It checks everything before writing: the round config, one world per
   trunk in the round (spares included), and that a reused trunk's snapshot turn is after every earlier world's
-  `snapshot_turn + max(horizons)`. Rerunning is safe; it refuses to run if `round.json` changed after a
+  `snapshot_turn + max(horizons)`. It also rejects any world on a trunk the published paper used: those are
+  listed, with where each comes from, in `fbsim_live/paper_trunks.json` (Micropolis, FreeCiv and Starsim; the
+  check applies to each simulator once `fbs` supports it, and the list refuses to load if its fields differ from
+  that simulator's trunk fields). `paper_trunk_error` is the check, for `publish-questions` to reuse. Rerunning is safe; it refuses to run if `round.json` changed after a
   successful run. Only Micropolis worlds are supported so far. Trunk seeds must be at least 1,000,000 (smaller
   ones are guessable, and the report check could not tell them from ordinary numbers), and Micropolis horizons at
   least 48 turns (one year).

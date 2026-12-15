@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "about": "Trunks used by the ForecastBench-Sim paper. Their reports and results are public, so no round may use them or any world on them. A trunk holds the simulator and the fields of that simulator's trunk definition in fbsim_live/worlds.py; for simulators fbs does not support yet, the fields describe the run as the paper ran it.",
+  "sources": {
+    "micropolis": "Paper repository forecastbench-sim-paper, production/micropolis/configs/continuous.json5 and binary.json5 (seed 42, these 15 cities, disasters on, snapshots 960 and 1440); every other paper config, and the natural and interventional conditionals, use the same trunks. The paper's runs did not set a game level, so each city kept the level stored in its city file (miscHist[15]: happisle 1, the others 0), as the paper's trunk logs record.",
+    "freeciv-v1": "FreeCiv draw v1 (the paper's Binary and Tail sets and natural conditionals): producer forecastbench-sim freeciv-v3 branch at daca5a15, worlds/freeciv/fbsim_v3/corpus_docs/RUN_LOG.md, 'Final anchors'. Each anchor runs scripts/run_world.py --seed N, which sets mapseed = gameseed = N; five civilizations by aifill, AI at hard, classic ruleset, 78x52 map, server-default barbarians, image civrealm/freeciv-web:1.4 (paper appendix A).",
+    "freeciv-intcond": "FreeCiv interventional conditionals: the paper data folder's datasets/freeciv-intcond/README.md, the 10 anchors (seeds 9401-9410) of the 5-civilization run p5_t120, forked at turn 60 by run p5_t60_ic; set up as the draw v1 anchors.",
+    "starsim": "Starsim: paper repository production/starsim/fixed_state/production_v1/PLAN.json and iclr-2026/results/causal/starsim_single/worlds.json (the four displayed runs; the two-region binary worlds pair these same runs). Design: 5,000 agents, about 6 contacts per day, 10-day infectious period, no deaths, 0.5% infectious on day 0 (paper appendix A). The binary truth also pooled seeds 1-300 at each beta; those are not listed."
+  },
+  "trunks": [
+    {"source": "micropolis", "trunk": {"simulator": "micropolis", "city": "bruce", "disasters": true, "game_level": 0, "trunk_seed": 42}},
+    {"source": "micropolis", "trunk": {"simulator": "micropolis", "city": "haight", "disasters": true, "game_level": 0, "trunk_seed": 42}},
+    {"source": "micropolis", "trunk": {"simulator": "micropolis", "city": "freds", "disasters": true, "game_level": 0, "trunk_seed": 42}},
+    {"source": "micropolis", "trunk": {"simulator": "micropolis", "city": "happisle", "disasters": true, "game_level": 1, "trunk_seed": 42}},
+    {"source": "micropolis", "trunk": {"simulator": "micropolis", "city": "joffburg", "disasters": true, "game_level": 0, "trunk_seed": 42}},
+    {"source": "micropolis", "trunk": {"simulator": "micropolis", "city": "kamakura", "disasters": true, "game_level": 0, "trunk_seed": 42}},
+    {"source": "micropolis", "trunk": {"simulator": "micropolis", "city": "kowloon", "disasters": true, "game_level": 0, "trunk_seed": 42}},
+    {"source": "micropolis", "trunk": {"simulator": "micropolis", "city": "linecity", "disasters": true, "game_level": 0, "trunk_seed": 42}},
+    {"source": "micropolis", "trunk": {"simulator": "micropolis", "city": "senri", "disasters": true, "game_level": 0, "trunk_seed": 42}},
+    {"source": "micropolis", "trunk": {"simulator": "micropolis", "city": "southpac", "disasters": true, "game_level": 0, "trunk_seed": 42}},
+    {"source": "micropolis", "trunk": {"simulator": "micropolis", "city": "wetcity", "disasters": true, "game_level": 0, "trunk_seed": 42}},
+    {"source": "micropolis", "trunk": {"simulator": "micropolis", "city": "yokohama", "disasters": true, "game_level": 0, "trunk_seed": 42}},
+    {"source": "micropolis", "trunk": {"simulator": "micropolis", "city": "kobe", "disasters": true, "game_level": 0, "trunk_seed": 42}},
+    {"source": "micropolis", "trunk": {"simulator": "micropolis", "city": "kyoto", "disasters": true, "game_level": 0, "trunk_seed": 42}},
+    {"source": "micropolis", "trunk": {"simulator": "micropolis", "city": "deadwood", "disasters": true, "game_level": 0, "trunk_seed": 42}},
+
+    {"source": "freeciv-v1", "trunk": {"simulator": "freeciv", "n_players": 5, "ai_level": "hard", "ruleset": "classic", "map_size": [78, 52], "barbarians": "default", "mapseed": 7001, "gameseed": 7001}},
+    {"source": "freeciv-v1", "trunk": {"simulator": "freeciv", "n_players": 5, "ai_level": "hard", "ruleset": "classic", "map_size": [78, 52], "barbarians": "default", "mapseed": 7003, "gameseed": 7003}},
+    {"source": "freeciv-v1", "trunk": {"simulator": "freeciv", "n_players": 5, "ai_level": "hard", "ruleset": "classic", "map_size": [78, 52], "barbarians": "default", "mapseed": 7005, "gameseed": 7005}},
+    {"source": "freeciv-v1", "trunk": {"simulator": "freeciv", "n_players": 5, "ai_level": "hard", "ruleset": "classic", "map_size": [78, 52], "barbarians": "default", "mapseed": 7008, "gameseed": 7008}},
+    {"source": "freeciv-v1", "trunk": {"simulator": "freeciv", "n_players": 5, "ai_level": "hard", "ruleset": "classic", "map_size": [78, 52], "barbarians": "default", "mapseed": 7010, "gameseed": 7010}},
+    {"source": "freeciv-v1", "trunk": {"simulator": "freeciv", "n_players": 5, "ai_level": "hard", "ruleset": "classic", "map_size": [78, 52], "barbarians": "default", "mapseed": 7011, "gameseed": 7011}},
+    {"source": "freeciv-v1", "trunk": {"simulator": "freeciv", "n_players": 5, "ai_level": "hard", "ruleset": "classic", "map_size": [78, 52], "barbarians": "default", "mapseed": 7014, "gameseed": 7014}},
+    {"source": "freeciv-v1", "trunk": {"simulator": "freeciv", "n_players": 5, "ai_level": "hard", "ruleset": "classic", "map_size": [78, 52], "barbarians": "default", "mapseed": 7022, "gameseed": 7022}},
+
+    {"source": "freeciv-intcond", "trunk": {"simulator": "freeciv", "n_players": 5, "ai_level": "hard", "ruleset": "classic", "map_size": [78, 52], "barbarians": "default", "mapseed": 9401, "gameseed": 9401}},
+    {"source": "freeciv-intcond", "trunk": {"simulator": "freeciv", "n_players": 5, "ai_level": "hard", "ruleset": "classic", "map_size": [78, 52], "barbarians": "default", "mapseed": 9402, "gameseed": 9402}},
+    {"source": "freeciv-intcond", "trunk": {"simulator": "freeciv", "n_players": 5, "ai_level": "hard", "ruleset": "classic", "map_size": [78, 52], "barbarians": "default", "mapseed": 9403, "gameseed": 9403}},
+    {"source": "freeciv-intcond", "trunk": {"simulator": "freeciv", "n_players": 5, "ai_level": "hard", "ruleset": "classic", "map_size": [78, 52], "barbarians": "default", "mapseed": 9404, "gameseed": 9404}},
+    {"source": "freeciv-intcond", "trunk": {"simulator": "freeciv", "n_players": 5, "ai_level": "hard", "ruleset": "classic", "map_size": [78, 52], "barbarians": "default", "mapseed": 9405, "gameseed": 9405}},
+    {"source": "freeciv-intcond", "trunk": {"simulator": "freeciv", "n_players": 5, "ai_level": "hard", "ruleset": "classic", "map_size": [78, 52], "barbarians": "default", "mapseed": 9406, "gameseed": 9406}},
+    {"source": "freeciv-intcond", "trunk": {"simulator": "freeciv", "n_players": 5, "ai_level": "hard", "ruleset": "classic", "map_size": [78, 52], "barbarians": "default", "mapseed": 9407, "gameseed": 9407}},
+    {"source": "freeciv-intcond", "trunk": {"simulator": "freeciv", "n_players": 5, "ai_level": "hard", "ruleset": "classic", "map_size": [78, 52], "barbarians": "default", "mapseed": 9408, "gameseed": 9408}},
+    {"source": "freeciv-intcond", "trunk": {"simulator": "freeciv", "n_players": 5, "ai_level": "hard", "ruleset": "classic", "map_size": [78, 52], "barbarians": "default", "mapseed": 9409, "gameseed": 9409}},
+    {"source": "freeciv-intcond", "trunk": {"simulator": "freeciv", "n_players": 5, "ai_level": "hard", "ruleset": "classic", "map_size": [78, 52], "barbarians": "default", "mapseed": 9410, "gameseed": 9410}},
+
+    {"source": "starsim", "trunk": {"simulator": "starsim", "n_agents": 5000, "n_contacts": 6, "dur_inf": 10, "p_death": 0.0, "init_prev": 0.005, "beta": 0.03, "seed": 27}},
+    {"source": "starsim", "trunk": {"simulator": "starsim", "n_agents": 5000, "n_contacts": 6, "dur_inf": 10, "p_death": 0.0, "init_prev": 0.005, "beta": 0.04, "seed": 33}},
+    {"source": "starsim", "trunk": {"simulator": "starsim", "n_agents": 5000, "n_contacts": 6, "dur_inf": 10, "p_death": 0.0, "init_prev": 0.005, "beta": 0.05, "seed": 62}},
+    {"source": "starsim", "trunk": {"simulator": "starsim", "n_agents": 5000, "n_contacts": 6, "dur_inf": 10, "p_death": 0.0, "init_prev": 0.005, "beta": 0.065, "seed": 47}}
+  ]
+}
