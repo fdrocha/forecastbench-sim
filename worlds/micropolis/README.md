@@ -37,7 +37,7 @@ cd worlds/micropolis/MicropolisCore
 pnpm install --frozen-lockfile
 ```
 
-`scripts/extract_szone_cities.py SZONE.iso OUT_DIR` writes the 251 SimCity Classic cities on the [SZONE CD-ROM](https://archive.org/details/SZONE/) as lower-case .cty files to pass as `--city`.
+`scripts/extract_szone_cities.py SZONE.iso OUT_DIR` writes the 251 SimCity Classic cities on the [SZONE CD-ROM](https://archive.org/details/SZONE/) as lower-case .cty files to pass as `--city`. `configs/szone/unique-populated.txt` lists the 175 of them that have people and are not a repeat of another under a second name.
 
 Rebuilding the engine (`pnpm run build:engine`) also needs make and an activated Emscripten toolchain providing `em++`. The wheels above do not ship the engine; runners use the one in the checkout (found from the working directory for a wheel install, as for `data/`). Engine assets keep their own licenses and additional terms (`MicropolisCore/LICENSE`, `MicropolisCore/MicropolisPublicNameLicense.md`); this package grants no new rights to them.
 
